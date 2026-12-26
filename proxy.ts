@@ -1,0 +1,39 @@
+import { createServerClient } from '@supabase/ssr'
+import { NextResponse, type NextRequest } from 'next/server'
+import { sessionCookie } from './lib/db/session'
+
+/**
+ * Keeps the staff session fresh, because pages can't set cookies themselves. It sends people who
+ * aren't signed in to the sign-in page. Every page and action still checks for itself.
+ */
+export async function proxy(request: NextRequest) {
+  const path = request.nextUrl.pathname + request.nextUrl.search
+  const next = () => {
+    const headers = new Headers(request.headers)
+    headers.set('x-staff-path', path)
+    return NextResponse.next({ request: { headers } })
+  }
+  let response = next()
+  const supabase = createServerClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
+    cookieOptions: sessionCookie,
+    cookies: {
+      getAll: () => request.cookies.getAll(),
+      setAll: (all) => {
+        all.forEach(({ name, value }) => request.cookies.set(name, value))
+        response = next()
+        all.forEach(({ name, value, options }) => response.cookies.set(name, value, options))
+      },
+    },
+  })
+  const { data } = await supabase.auth.getClaims()
+
+  const isAction = request.headers.has('next-action')
+  if (!data?.claims && !isAction && !request.nextUrl.pathname.startsWith('/staff/login')) {
+    const login = new URL('/staff/login', request.url)
+    login.searchParams.set('next', path)
+    return NextResponse.redirect(login)
+  }
+  return response
+}
+
+export const config = { matcher: ['/staff', '/staff/:path*'] }

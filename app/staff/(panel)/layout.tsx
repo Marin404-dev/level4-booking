@@ -1,0 +1,12 @@
+import { requireStaff } from '@/lib/auth'
+import { Nav } from './Nav'
+
+export default async function PanelLayout({ children }: { children: React.ReactNode }) {
+  await requireStaff()
+  return (
+    <div className="lg:flex lg:min-h-dvh">
+      <Nav />
+      <main className="mx-auto min-w-0 max-w-[1180px] flex-1 px-5 pt-[22px] pb-28 lg:px-8 lg:pt-7 lg:pb-11">{children}</main>
+    </div>
+  )
+}

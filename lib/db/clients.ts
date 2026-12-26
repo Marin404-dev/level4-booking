@@ -2,6 +2,7 @@ import 'server-only'
 import { createServerClient } from '@supabase/ssr'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
+import { sessionCookie } from './session'
 import type { Database } from './types'
 
 export function env(name: 'SUPABASE_URL' | 'SUPABASE_PUBLISHABLE_KEY' | 'SUPABASE_SECRET_KEY'): string {
@@ -20,6 +21,7 @@ export const customerDb = (): SupabaseClient<Database> =>
 export async function staffDb(): Promise<SupabaseClient<Database>> {
   const store = await cookies()
   return createServerClient<Database>(env('SUPABASE_URL'), env('SUPABASE_PUBLISHABLE_KEY'), {
+    cookieOptions: sessionCookie,
     cookies: {
       getAll: () => store.getAll(),
       setAll: (all) => {
