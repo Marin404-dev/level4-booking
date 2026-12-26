@@ -8,7 +8,7 @@ const TABLES = ['courts', 'bookings', 'payments', 'settings', 'staff']
 const GRANTS: Record<Role, string[]> = {
   anon: [],
   authenticated: ['is_staff'],
-  service_role: ['book_online', 'public_info', 'taken_hours'],
+  service_role: ['book_online', 'cancel_online_booking', 'customer_booking', 'public_info', 'submit_reference', 'taken_hours'],
 }
 
 async function callable(role: string) {
