@@ -1,6 +1,6 @@
 'use client'
 import { useActionState } from 'react'
-import { Alert, Button, Field, Group, inputClass } from '@/components/ui'
+import { Alert, Button, Group, inputClass } from '@/components/ui'
 import { signIn } from './actions'
 
 export function SignInForm({ next }: { next: string }) {
@@ -9,12 +9,12 @@ export function SignInForm({ next }: { next: string }) {
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="next" value={next} />
       <Group>
-        <Field label="Email" htmlFor="email">
-          <input key={state?.email} id="email" name="email" type="email" autoComplete="username" required defaultValue={state?.email} className={inputClass} />
-        </Field>
-        <Field label="Password" htmlFor="password">
-          <input id="password" name="password" type="password" autoComplete="current-password" required className={inputClass} />
-        </Field>
+        <div className="flex min-h-13 items-center">
+          <input key={state?.email} name="email" type="email" aria-label="Email" placeholder="Email" autoComplete="username" required defaultValue={state?.email} className={inputClass} />
+        </div>
+        <div className="flex min-h-13 items-center">
+          <input name="password" type="password" aria-label="Password" placeholder="Password" autoComplete="current-password" required className={inputClass} />
+        </div>
       </Group>
       {state && <Alert title={state.error} />}
       <Button type="submit" disabled={pending}>{pending ? 'Signing in…' : 'Sign in'}</Button>

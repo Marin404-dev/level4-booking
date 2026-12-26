@@ -11,6 +11,14 @@ test('staff pages need signing in, then open where you were going', async ({ pag
   await expect(page.getByText(isPhone(page) ? formatDayShort(manilaToday()) : formatDayLong(manilaToday())).first()).toBeVisible()
 })
 
+test('the sign-in boxes say what goes in them', async ({ page }) => {
+  await page.goto('/staff/login')
+  for (const name of ['Email', 'Password']) {
+    await expect(page.getByLabel(name)).toHaveAttribute('placeholder', name)
+    await expect(page.getByText(name, { exact: true })).toHaveCount(0)
+  }
+})
+
 test('a deep link survives signing in', async ({ page }) => {
   await page.goto('/staff/bookings?q=cruz')
   await fillSignIn(page)
