@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bookings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#0D4A5C}a:hover{color:#10262E}
+.shell{display:flex;align-items:stretch;min-height:100vh}
+.side{flex:0 0 208px;display:flex;flex-direction:column;gap:20px;padding:24px 16px}
+.links{display:flex;flex-direction:column;gap:4px}
+.page{flex:1 1 0;min-width:0;padding:28px 32px 36px}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;background:#FFFFFF;border-radius:12px;font-size:16px;text-align:left}
+.t th,.t td{padding:13px 12px;border-bottom:1px solid #D5DFE2;font-weight:400}
+.t thead th{font-size:15px;font-weight:600;color:#41565E}
+.t tbody th,.t tfoot th,.t tfoot td{font-weight:700}
+.t tfoot th,.t tfoot td{border-bottom:0;background:#F5F9FA}
+.t tr>:first-child{padding-left:20px}.t tr>:last-child{padding-right:20px}
+@media (max-width:760px){.shell{flex-direction:column}.side{flex:none;padding:14px 16px;gap:10px}.links{flex-direction:row;flex-wrap:wrap}.page{padding:18px 16px 28px}}
+</style>
+</helmet>
+<div class="shell" style="background: #EDF2F3; color: #10262E; font-family: 'Barlow', 'Segoe UI', system-ui, sans-serif; font-variant-numeric: tabular-nums">
+<nav class="side" aria-label="Main" style="background: #0D4A5C; color: #FFFFFF">
+<span style="font-size: 16px; font-weight: 700; padding: 0 12px">[COURT NAME]</span>
+<div class="links">
+<a href="AdminSchedule.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 8px; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none; display: flex; align-items: center">Schedule</a>
+<a href="Bookings.dc.html" aria-current="page" style="min-height: 44px; padding: 0 12px; border-radius: 8px; background: #D8F04B; color: #10262E; font-size: 16px; font-weight: 700; text-decoration: none; display: flex; align-items: center">Bookings</a>
+<a href="Summary.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 8px; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none; display: flex; align-items: center">Summary</a>
+<a href="Settings.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 8px; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none; display: flex; align-items: center">Settings</a>
+</div>
+</nav>
+
+<main class="page" style="box-sizing: border-box; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<h1 style="margin: 0; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 42px; line-height: 1; font-weight: 700">Bookings</h1>
+<a href="BookingForm.dc.html" style="height: 48px; padding: 0 22px; border-radius: 8px; background: #D8F04B; color: #10262E; font-size: 17px; font-weight: 700; text-decoration: none; display: flex; align-items: center">Add booking</a>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px">
+<div style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 6px"><label for="q" style="font-size: 15px; font-weight: 600">Name or mobile</label><input id="q" type="search" style="height: 46px; box-sizing: border-box; width: 100%; border: 1px solid #8FA3AA; border-radius: 8px; background: #FFFFFF; color: #10262E; padding: 0 12px; font-family: inherit; font-size: 16px"></div>
+<div style="flex: 0 1 160px; display: flex; flex-direction: column; gap: 6px"><label for="from" style="font-size: 15px; font-weight: 600">From</label><input id="from" type="date" value="2026-12-26" style="height: 46px; box-sizing: border-box; width: 100%; border: 1px solid #8FA3AA; border-radius: 8px; background: #FFFFFF; color: #10262E; padding: 0 10px; font-family: inherit; font-size: 16px"></div>
+<div style="flex: 0 1 160px; display: flex; flex-direction: column; gap: 6px"><label for="to" style="font-size: 15px; font-weight: 600">To</label><input id="to" type="date" value="2026-12-27" style="height: 46px; box-sizing: border-box; width: 100%; border: 1px solid #8FA3AA; border-radius: 8px; background: #FFFFFF; color: #10262E; padding: 0 10px; font-family: inherit; font-size: 16px"></div>
+<div style="flex: 0 1 160px; display: flex; flex-direction: column; gap: 6px"><label for="st" style="font-size: 15px; font-weight: 600">Status</label><select id="st" style="height: 46px; width: 100%; border: 1px solid #8FA3AA; border-radius: 8px; background: #FFFFFF; color: #10262E; padding: 0 10px; font-family: inherit; font-size: 16px"><option>All</option><option>Payment to check</option><option>Pending</option><option>Confirmed</option><option>Cancelled</option><option>Expired</option><option>No-show</option></select></div>
+<label style="height: 46px; display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600"><input type="checkbox" style="width: 22px; height: 22px; margin: 0; accent-color: #0D4A5C">Unpaid only</label>
+</div>
+
+<div style="overflow-x: auto">
+<table class="t" style="width: 100%; min-width: 900px">
+<thead><tr>
+<th scope="col" style="width: 11%">Date</th><th scope="col" style="width: 10%">Court</th><th scope="col" style="width: 17%">Time</th><th scope="col" style="width: 19%">Customer</th><th scope="col" style="width: 13%">Status</th><th scope="col" style="width: 10%; text-align: right">Due</th><th scope="col" style="width: 10%; text-align: right">Paid</th><th scope="col" style="width: 10%; text-align: right">Balance</th>
+</tr></thead>
+<tbody>
+<tr><td>Dec 26</td><td>Court 1</td><td>9 AM to 12 PM</td><th scope="row">Ana Reyes</th><td>Confirmed</td><td style="text-align: right">₱1,200</td><td style="text-align: right">₱1,200</td><td style="text-align: right">Paid</td></tr>
+<tr><td>Dec 26</td><td>Court 2</td><td>11 AM to 2 PM</td><th scope="row">Bea Mendoza</th><td>Confirmed</td><td style="text-align: right">₱1,200</td><td style="text-align: right">₱1,200</td><td style="text-align: right">Paid</td></tr>
+<tr><td>Dec 26</td><td>Court 1</td><td>1 PM to 3 PM</td><th scope="row">Marco Santos</th><td>Confirmed</td><td style="text-align: right">₱800</td><td style="text-align: right">₱400</td><td style="text-align: right"><span style="background: #BFDDE6; border-radius: 5px; padding: 3px 8px; font-weight: 700">₱400</span></td></tr>
+<tr><td>Dec 26</td><td>Court 1</td><td>3 PM to 6 PM</td><th scope="row">Liza Cruz</th><td>To check</td><td style="text-align: right">₱1,200</td><td style="text-align: right">₱0</td><td style="text-align: right"><span style="background: #FFDF9E; border-radius: 5px; padding: 3px 8px; font-weight: 700">₱1,200</span></td></tr>
+<tr><td>Dec 26</td><td>Court 1</td><td>6 PM to 9 PM</td><th scope="row">Paolo Garcia</th><td>Confirmed</td><td style="text-align: right">₱1,500</td><td style="text-align: right">₱1,500</td><td style="text-align: right">Paid</td></tr>
+<tr><td>Dec 27</td><td>Court 1</td><td>9 AM to 11 AM</td><th scope="row">Nico Ramos</th><td>Confirmed</td><td style="text-align: right">₱800</td><td style="text-align: right">₱800</td><td style="text-align: right">Paid</td></tr>
+<tr><td>Dec 27</td><td>Court 2</td><td>9 AM to 12 PM</td><th scope="row">Ivy Flores</th><td>Confirmed</td><td style="text-align: right">₱1,200</td><td style="text-align: right">₱500</td><td style="text-align: right"><span style="background: #BFDDE6; border-radius: 5px; padding: 3px 8px; font-weight: 700">₱700</span></td></tr>
+<tr><td style="color: #56686F">Dec 27</td><td style="color: #56686F">Court 2</td><td style="color: #56686F">1 PM to 3 PM</td><th scope="row" style="color: #56686F"><s>Gina Lopez</s></th><td style="color: #56686F">Cancelled</td><td style="color: #56686F; text-align: right">₱0</td><td style="color: #56686F; text-align: right">₱0</td><td style="color: #56686F; text-align: right">None</td></tr>
+<tr><td>Dec 27</td><td>Court 1</td><td>3 PM to 6 PM</td><th scope="row">Tess Aquino</th><td>Pending</td><td style="text-align: right">₱1,200</td><td style="text-align: right">₱0</td><td style="text-align: right"><span style="background: #FFDF9E; border-radius: 5px; padding: 3px 8px; font-weight: 700">₱1,200</span></td></tr>
+<tr><td>Dec 27</td><td>Court 2</td><td>5 PM to 7 PM</td><th scope="row">Carlo Diaz</th><td>Confirmed</td><td style="text-align: right">₱900</td><td style="text-align: right">₱900</td><td style="text-align: right">Paid</td></tr>
+<tr><td>Dec 27</td><td>Court 1</td><td>6 PM to 8 PM</td><th scope="row">Joel Navarro</th><td>Pending</td><td style="text-align: right">₱1,000</td><td style="text-align: right">₱0</td><td style="text-align: right"><span style="background: #FFDF9E; border-radius: 5px; padding: 3px 8px; font-weight: 700">₱1,000</span></td></tr>
+</tbody>
+<tfoot><tr><th scope="row">Total</th><td><br></td><td>26 hours</td><td>10 active</td><td><br></td><td style="text-align: right">₱11,000</td><td style="text-align: right">₱6,500</td><td style="text-align: right">₱4,500</td></tr></tfoot>
+</table>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":830}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

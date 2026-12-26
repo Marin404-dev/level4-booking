@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Staff schedule</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#0D4A5C}a:hover{color:#10262E}
+.shell{display:flex;align-items:stretch;min-height:100vh}
+.side{flex:0 0 208px;display:flex;flex-direction:column;gap:20px;padding:24px 16px}
+.links{display:flex;flex-direction:column;gap:4px}
+.page{flex:1 1 0;min-width:0;padding:28px 32px 36px}
+@media (max-width:760px){.shell{flex-direction:column}.side{flex:none;padding:14px 16px;gap:10px}.links{flex-direction:row;flex-wrap:wrap}.page{padding:18px 16px 28px}}
+</style>
+</helmet>
+<div class="shell" style="background: #EDF2F3; color: #10262E; font-family: 'Barlow', 'Segoe UI', system-ui, sans-serif; font-variant-numeric: tabular-nums">
+<nav class="side" aria-label="Main" style="background: #0D4A5C; color: #FFFFFF">
+<span style="font-size: 16px; font-weight: 700; padding: 0 12px">[COURT NAME]</span>
+<div class="links">
+<a href="AdminSchedule.dc.html" aria-current="page" style="min-height: 44px; padding: 0 12px; border-radius: 8px; background: #D8F04B; color: #10262E; font-size: 16px; font-weight: 700; text-decoration: none; display: flex; align-items: center">Schedule</a>
+<a href="Bookings.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 8px; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none; display: flex; align-items: center">Bookings</a>
+<a href="Summary.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 8px; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none; display: flex; align-items: center">Summary</a>
+<a href="Settings.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 8px; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none; display: flex; align-items: center">Settings</a>
+</div>
+</nav>
+
+<main class="page" style="box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px">
+<h1 style="margin: 0; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 42px; line-height: 1; font-weight: 700">Saturday, December 26</h1>
+<div style="display: flex; gap: 6px">
+<button type="button" aria-label="Previous day" style="width: 44px; height: 44px; border: 1px solid #8FA3AA; border-radius: 8px; background: #FFFFFF; color: #10262E; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5L6.5 10l5.5 5.5"></path></svg></button>
+<button type="button" style="height: 44px; padding: 0 16px; border: 1px solid #8FA3AA; border-radius: 8px; background: #FFFFFF; color: #10262E; font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer">Today</button>
+<button type="button" aria-label="Next day" style="width: 44px; height: 44px; border: 1px solid #8FA3AA; border-radius: 8px; background: #FFFFFF; color: #10262E; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4.5L13.5 10L8 15.5"></path></svg></button>
+</div>
+</div>
+<a href="BookingForm.dc.html" style="height: 48px; padding: 0 22px; border-radius: 8px; background: #D8F04B; color: #10262E; font-size: 17px; font-weight: 700; text-decoration: none; display: flex; align-items: center">Add booking</a>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 12px 48px">
+<div style="display: flex; align-items: baseline; gap: 8px"><span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 32px; line-height: 1; font-weight: 700">14 of 24</span><span style="font-size: 16px; color: #41565E">hours booked</span></div>
+<div style="display: flex; align-items: baseline; gap: 8px"><span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 32px; line-height: 1; font-weight: 700">₱4,300</span><span style="font-size: 16px; color: #41565E">collected</span></div>
+<div style="display: flex; align-items: baseline; gap: 8px"><span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 32px; line-height: 1; font-weight: 700">₱1,600</span><span style="font-size: 16px; color: #41565E">still unpaid</span></div>
+</div>
+
+<div style="overflow-x: auto; background: #FFFFFF; border-radius: 12px; padding: 16px">
+<div style="min-width: 900px; display: grid; grid-template-columns: 68px repeat(12, minmax(0, 1fr)); grid-template-rows: auto 92px 92px; gap: 6px 4px">
+<sc-for list="{{ hours }}" as="h" hint-placeholder-count="12">
+<div style="grid-row: 1; grid-column: {{ h.col }}; display: flex; flex-direction: column; padding: 0 2px 4px"><span style="font-size: 15px; font-weight: 700">{{ h.t }}</span><span style="font-size: 14px; color: #41565E">{{ h.p }}</span></div>
+</sc-for>
+<span style="grid-row: 2; grid-column: 1; align-self: center; font-size: 16px; font-weight: 700">Court 1</span>
+<span style="grid-row: 3; grid-column: 1; align-self: center; font-size: 16px; font-weight: 700">Court 2</span>
+<sc-for list="{{ open }}" as="o" hint-placeholder-count="10">
+<a href="BookingForm.dc.html" aria-label="{{ o.aria }}" style="grid-row: {{ o.row }}; grid-column: {{ o.col }}; border-radius: 8px; border: 1.5px solid #8FB4BF; box-sizing: border-box; background: #F5F9FA; color: #0D4A5C; font-size: 15px; font-weight: 600; text-decoration: none; display: flex; align-items: center; justify-content: center">Open</a>
+</sc-for>
+<sc-for list="{{ blocks }}" as="b" hint-placeholder-count="5">
+<button type="button" onClick="{{ b.pick }}" aria-pressed="{{ b.on }}" style="grid-row: {{ b.row }}; grid-column: {{ b.col }}; min-width: 0; border-radius: 8px; border: 0; outline: {{ b.ring }}; outline-offset: 2px; background: {{ b.bg }}; color: {{ b.fg }}; font-family: inherit; text-align: left; padding: 10px 14px; display: flex; flex-direction: column; justify-content: center; gap: 2px; cursor: pointer"><span style="font-size: 17px; font-weight: 700">{{ b.name }}</span><span style="font-size: 15px">{{ b.note }}</span></button>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<section aria-label="Selected booking" style="flex: 999 1 460px; min-width: 0; box-sizing: border-box; background: #FFFFFF; border-radius: 12px; padding: 22px 24px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 3px">
+<h2 style="margin: 0; font-size: 24px; line-height: 1.15; font-weight: 700">{{ sel.name }}</h2>
+<span style="font-size: 16px; color: #41565E">{{ sel.when }}</span>
+<span style="font-size: 16px; color: #41565E">{{ sel.contact }}</span>
+</div>
+<span style="background: {{ sel.bg }}; color: {{ sel.fg }}; border-radius: 6px; padding: 5px 12px; font-size: 15px; font-weight: 700">{{ sel.status }}</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; border-top: 1px solid #D5DFE2; border-bottom: 1px solid #D5DFE2; padding: 14px 0">
+<div style="display: flex; flex-direction: column"><span style="font-size: 15px; color: #41565E">Amount due</span><span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 28px; line-height: 1.15; font-weight: 700">{{ sel.due }}</span></div>
+<div style="display: flex; flex-direction: column"><span style="font-size: 15px; color: #41565E">Paid</span><span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 28px; line-height: 1.15; font-weight: 700">{{ sel.paid }}</span></div>
+<div style="display: flex; flex-direction: column"><span style="font-size: 15px; color: #41565E">Left to pay</span><span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 28px; line-height: 1.15; font-weight: 700">{{ sel.left }}</span></div>
+</div>
+<p style="margin: 0; font-size: 16px">{{ sel.payment }}</p>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<button type="button" style="height: 46px; padding: 0 18px; border: 0; border-radius: 8px; background: #0D4A5C; color: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer">{{ sel.action }}</button>
+<button type="button" style="height: 46px; padding: 0 18px; border: 1px solid #8FA3AA; border-radius: 8px; background: #FFFFFF; color: #10262E; font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer">Edit booking</button>
+<button type="button" style="height: 46px; padding: 0 18px; border: 1px solid #8FA3AA; border-radius: 8px; background: #FFFFFF; color: #8A2C08; font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer">Cancel booking</button>
+</div>
+</section>
+<section aria-label="To collect" style="flex: 1 1 280px; min-width: 0; box-sizing: border-box; padding: 6px 4px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 20px; font-weight: 700">Still to settle today</h2>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 16px; padding: 10px 0; border-bottom: 1px solid #C6D3D7"><span>Liza Cruz, 3 PM, to check</span><strong>₱1,200</strong></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 16px; padding: 10px 0; border-bottom: 1px solid #C6D3D7"><span>Marco Santos, 1 PM, to collect</span><strong>₱400</strong></div>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":810}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { id: 2 }; }
+h(n) { return ((n + 11) % 12 + 1) + (n < 12 ? '\u00a0AM' : '\u00a0PM'); }
+renderVals() {
+const peso = (n) => '\u20b1' + n.toLocaleString('en-US');
+const data = [
+{ c: 1, s: 9, e: 12, name: 'Ana Reyes', m: '0917 555 0101', status: 'Confirmed', due: 1200, paid: 1200, payment: 'GCash, ₱1,200, received Dec 24' },
+{ c: 1, s: 13, e: 15, name: 'Marco Santos', m: '0918 555 0127', status: 'Confirmed', due: 800, paid: 400, payment: 'GCash deposit, ₱400, received Dec 25' },
+{ c: 1, s: 15, e: 18, name: 'Liza Cruz', m: '0919 555 0133', status: 'Pending', due: 1200, paid: 0, check: true, payment: 'Booked online. GCash reference 4012 334 588712, sent today at 11:20\u00a0AM. Check it in GCash before confirming.' },
+{ c: 1, s: 18, e: 21, name: 'Paolo Garcia', m: '0920 555 0149', status: 'Confirmed', due: 1500, paid: 1500, payment: 'Cash, ₱1,500, received Dec 26' },
+{ c: 2, s: 11, e: 14, name: 'Bea Mendoza', m: '0917 555 0118', status: 'Confirmed', due: 1200, paid: 1200, payment: 'GCash, ₱1,200, received Dec 23' }
+];
+const look = (b) => b.paid >= b.due ? ['#0D4A5C', '#FFFFFF', 'Paid'] : b.paid ? ['#BFDDE6', '#10262E', peso(b.due - b.paid) + ' left'] : ['#FFDF9E', '#3D2800', b.check ? 'Payment to check' : 'Pending, unpaid'];
+const open = [];
+for (let h = 9; h < 21; h++) [1, 2].forEach((c) => {
+if (!data.some((b) => b.c === c && b.s <= h && b.e > h)) open.push({ row: c + 1, col: h - 7, aria: 'Add booking, Court ' + c + ', ' + this.h(h) });
+});
+const s = data[this.state.id], sl = look(s), hrs = s.e - s.s;
+return {
+hours: Array.from({ length: 12 }, (_, i) => ({ col: i + 2, t: this.h(i + 9), p: i + 9 >= 18 ? '\u20b1500' : '\u20b1400' })),
+open: open,
+blocks: data.map((b, i) => { const l = look(b); return { row: b.c + 1, col: (b.s - 7) + ' / span ' + (b.e - b.s), name: b.name, note: l[2], bg: l[0], fg: l[1], on: i === this.state.id, ring: i === this.state.id ? '3px solid #10262E' : '0 solid transparent', pick: () => this.setState({ id: i }) }; }),
+sel: { name: s.name, when: 'Court ' + s.c + ', ' + this.h(s.s) + ' to ' + this.h(s.e), contact: s.m + ', ' + hrs + ' of 3 hours used this day', status: s.status, bg: s.status === 'Pending' ? '#FFDF9E' : '#D6E9EE', fg: s.status === 'Pending' ? '#3D2800' : '#0D4A5C', due: peso(s.due), paid: peso(s.paid), left: peso(s.due - s.paid), payment: s.payment, action: s.check ? 'Confirm payment' : 'Add a payment' }
+};
+}
+}
+</script>
+</body>
+</html>

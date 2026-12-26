@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Staff schedule on a phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#0D4A5C}a:hover{color:#10262E}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-direction: column; background: #EDF2F3; color: #10262E; font-family: 'Barlow', 'Segoe UI', system-ui, sans-serif; font-variant-numeric: tabular-nums">
+
+<header style="background: #0D4A5C; color: #FFFFFF; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<h1 style="margin: 0; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 34px; line-height: 1.05; font-weight: 700">Schedule</h1>
+<a href="BookingForm.dc.html" style="height: 44px; padding: 0 16px; border-radius: 8px; background: #D8F04B; color: #10262E; font-size: 16px; font-weight: 700; text-decoration: none; display: flex; align-items: center">Add booking</a>
+</div>
+<div style="display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 8px; align-items: center">
+<button type="button" aria-label="Previous day" style="height: 44px; border: 0; border-radius: 8px; background: #1B5F73; color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5L6.5 10l5.5 5.5"></path></svg></button>
+<button type="button" style="height: 44px; border: 0; border-radius: 8px; background: #1B5F73; color: #FFFFFF; font-family: inherit; font-size: 17px; font-weight: 700; cursor: pointer">Today, Sat Dec 26</button>
+<button type="button" aria-label="Next day" style="height: 44px; border: 0; border-radius: 8px; background: #1B5F73; color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4.5L13.5 10L8 15.5"></path></svg></button>
+</div>
+</header>
+
+<main style="flex: 1 0 auto; padding: 16px 16px 20px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<div style="display: flex; flex-direction: column"><span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 28px; line-height: 1.1; font-weight: 700">14 of 24</span><span style="font-size: 14px; color: #41565E">Hours booked</span></div>
+<div style="display: flex; flex-direction: column"><span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 28px; line-height: 1.1; font-weight: 700">₱4,300</span><span style="font-size: 14px; color: #41565E">Collected</span></div>
+<div style="display: flex; flex-direction: column"><span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 28px; line-height: 1.1; font-weight: 700">₱1,600</span><span style="font-size: 14px; color: #41565E">Still unpaid</span></div>
+</div>
+
+<div style="display: grid; grid-template-columns: 46px repeat(2, minmax(0, 1fr)); grid-template-rows: 30px repeat(12, 50px); gap: 4px">
+<span style="grid-column: 2; grid-row: 1; font-size: 16px; font-weight: 700">Court 1</span>
+<span style="grid-column: 3; grid-row: 1; font-size: 16px; font-weight: 700">Court 2</span>
+<span style="grid-column: 1; grid-row: 2; font-size: 14px; font-weight: 600; padding-top: 4px">9 AM</span>
+<span style="grid-column: 1; grid-row: 3; font-size: 14px; font-weight: 600; padding-top: 4px">10 AM</span>
+<span style="grid-column: 1; grid-row: 4; font-size: 14px; font-weight: 600; padding-top: 4px">11 AM</span>
+<span style="grid-column: 1; grid-row: 5; font-size: 14px; font-weight: 600; padding-top: 4px">12 PM</span>
+<span style="grid-column: 1; grid-row: 6; font-size: 14px; font-weight: 600; padding-top: 4px">1 PM</span>
+<span style="grid-column: 1; grid-row: 7; font-size: 14px; font-weight: 600; padding-top: 4px">2 PM</span>
+<span style="grid-column: 1; grid-row: 8; font-size: 14px; font-weight: 600; padding-top: 4px">3 PM</span>
+<span style="grid-column: 1; grid-row: 9; font-size: 14px; font-weight: 600; padding-top: 4px">4 PM</span>
+<span style="grid-column: 1; grid-row: 10; font-size: 14px; font-weight: 600; padding-top: 4px">5 PM</span>
+<span style="grid-column: 1; grid-row: 11; font-size: 14px; font-weight: 600; padding-top: 4px">6 PM</span>
+<span style="grid-column: 1; grid-row: 12; font-size: 14px; font-weight: 600; padding-top: 4px">7 PM</span>
+<span style="grid-column: 1; grid-row: 13; font-size: 14px; font-weight: 600; padding-top: 4px">8 PM</span>
+
+<button type="button" style="grid-column: 2; grid-row: 2 / span 3; border-radius: 8px; border: 0; font-family: inherit; text-align: left; cursor: pointer; background: #0D4A5C; color: #FFFFFF; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px"><strong style="font-size: 16px">Ana Reyes</strong><span style="font-size: 14px">Paid ₱1,200</span></button>
+<a href="BookingForm.dc.html" aria-label="Add booking, Court 1, 12 PM" style="grid-column: 2; grid-row: 5; border-radius: 8px; background: #FFFFFF; border: 2px solid #0D4A5C; box-sizing: border-box; color: #0D4A5C; text-decoration: none; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700">Open</a>
+<button type="button" style="grid-column: 2; grid-row: 6 / span 2; border-radius: 8px; border: 0; font-family: inherit; text-align: left; cursor: pointer; background: #BFDDE6; color: #10262E; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px"><strong style="font-size: 16px">Marco Santos</strong><span style="font-size: 14px">₱400 left to pay</span></button>
+<button type="button" style="grid-column: 2; grid-row: 8 / span 3; border-radius: 8px; border: 0; font-family: inherit; text-align: left; cursor: pointer; background: #FFDF9E; color: #3D2800; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px"><strong style="font-size: 16px">Liza Cruz</strong><span style="font-size: 14px">₱1,200 payment to check</span></button>
+<button type="button" style="grid-column: 2; grid-row: 11 / span 3; border-radius: 8px; border: 0; font-family: inherit; text-align: left; cursor: pointer; background: #0D4A5C; color: #FFFFFF; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px"><strong style="font-size: 16px">Paolo Garcia</strong><span style="font-size: 14px">Paid ₱1,500</span></button>
+
+<a href="BookingForm.dc.html" aria-label="Add booking, Court 2, 9 AM" style="grid-column: 3; grid-row: 2; border-radius: 8px; background: #FFFFFF; border: 2px solid #0D4A5C; box-sizing: border-box; color: #0D4A5C; text-decoration: none; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700">Open</a>
+<a href="BookingForm.dc.html" aria-label="Add booking, Court 2, 10 AM" style="grid-column: 3; grid-row: 3; border-radius: 8px; background: #FFFFFF; border: 2px solid #0D4A5C; box-sizing: border-box; color: #0D4A5C; text-decoration: none; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700">Open</a>
+<button type="button" style="grid-column: 3; grid-row: 4 / span 3; border-radius: 8px; border: 0; font-family: inherit; text-align: left; cursor: pointer; background: #0D4A5C; color: #FFFFFF; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px"><strong style="font-size: 16px">Bea Mendoza</strong><span style="font-size: 14px">Paid ₱1,200</span></button>
+<a href="BookingForm.dc.html" aria-label="Add booking, Court 2, 2 PM" style="grid-column: 3; grid-row: 7; border-radius: 8px; background: #FFFFFF; border: 2px solid #0D4A5C; box-sizing: border-box; color: #0D4A5C; text-decoration: none; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700">Open</a>
+<a href="BookingForm.dc.html" aria-label="Add booking, Court 2, 3 PM" style="grid-column: 3; grid-row: 8; border-radius: 8px; background: #FFFFFF; border: 2px solid #0D4A5C; box-sizing: border-box; color: #0D4A5C; text-decoration: none; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700">Open</a>
+<a href="BookingForm.dc.html" aria-label="Add booking, Court 2, 4 PM" style="grid-column: 3; grid-row: 9; border-radius: 8px; background: #FFFFFF; border: 2px solid #0D4A5C; box-sizing: border-box; color: #0D4A5C; text-decoration: none; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700">Open</a>
+<a href="BookingForm.dc.html" aria-label="Add booking, Court 2, 5 PM" style="grid-column: 3; grid-row: 10; border-radius: 8px; background: #FFFFFF; border: 2px solid #0D4A5C; box-sizing: border-box; color: #0D4A5C; text-decoration: none; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700">Open</a>
+<a href="BookingForm.dc.html" aria-label="Add booking, Court 2, 6 PM" style="grid-column: 3; grid-row: 11; border-radius: 8px; background: #FFFFFF; border: 2px solid #0D4A5C; box-sizing: border-box; color: #0D4A5C; text-decoration: none; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700">Open</a>
+<a href="BookingForm.dc.html" aria-label="Add booking, Court 2, 7 PM" style="grid-column: 3; grid-row: 12; border-radius: 8px; background: #FFFFFF; border: 2px solid #0D4A5C; box-sizing: border-box; color: #0D4A5C; text-decoration: none; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700">Open</a>
+<a href="BookingForm.dc.html" aria-label="Add booking, Court 2, 8 PM" style="grid-column: 3; grid-row: 13; border-radius: 8px; background: #FFFFFF; border: 2px solid #0D4A5C; box-sizing: border-box; color: #0D4A5C; text-decoration: none; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700">Open</a>
+</div>
+</main>
+
+<nav aria-label="Main" style="position: sticky; bottom: 0; background: #FFFFFF; border-top: 1px solid #C6D3D7; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 6px 8px">
+<a href="AdminSchedulePhone.dc.html" aria-current="page" style="height: 48px; border-radius: 8px; background: #0D4A5C; color: #FFFFFF; font-size: 15px; font-weight: 700; text-decoration: none; display: flex; align-items: center; justify-content: center">Schedule</a>
+<a href="Bookings.dc.html" style="height: 48px; color: #10262E; font-size: 15px; font-weight: 600; text-decoration: none; display: flex; align-items: center; justify-content: center">Bookings</a>
+<a href="Summary.dc.html" style="height: 48px; color: #10262E; font-size: 15px; font-weight: 600; text-decoration: none; display: flex; align-items: center; justify-content: center">Summary</a>
+<a href="Settings.dc.html" style="height: 48px; color: #10262E; font-size: 15px; font-weight: 600; text-decoration: none; display: flex; align-items: center; justify-content: center">Settings</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":960}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

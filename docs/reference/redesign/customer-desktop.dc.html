@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Book a court on a computer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid #43700A;outline-offset:2px}
+.strip{scrollbar-width:none}.strip::-webkit-scrollbar{display:none}
+.press{transition:transform .12s ease,background-color .15s ease,box-shadow .15s ease}.press:active:not(:disabled){transform:scale(.98)}
+.tile:hover:not(:disabled){box-shadow:0 0 0 2px #A5D324}
+.link:hover{text-decoration:underline;text-underline-offset:3px}
+.ball{transition:transform .7s cubic-bezier(.3,.9,.3,1)}
+.scrim{animation:dim .2s ease}.pop{animation:pop .22s cubic-bezier(.2,.85,.25,1)}
+@keyframes dim{from{opacity:0}}
+@keyframes pop{from{transform:scale(.96)}}
+.pulse{animation:pulse 1.2s ease-in-out infinite}@keyframes pulse{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.scrim,.pop,.pulse{animation:none}.ball,.press{transition:none}}
+</style>
+</helmet>
+<div style="min-height: 860px; box-sizing: border-box; background: #F2F4F5; color: #0B1822; font-family: -apple-system, 'Inter', system-ui, sans-serif; font-size: 17px; line-height: 1.3; letter-spacing: -0.2px">
+<div style="max-width: 1184px; margin: 0 auto; box-sizing: border-box; padding: 0 32px 48px">
+
+<header style="min-height: 84px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px">
+<div style="display: flex; align-items: center; gap: 12px">
+<img src="/_blob/5c6437c8195a4abde0a3e33df8aad898" alt="Level 4 Pickleball logo" width="48" height="48" style="flex: none; width: 48px; height: 48px; border-radius: 12px; object-fit: cover">
+<strong style="font-size: 18px; font-weight: 600">Level 4 Pickleball</strong>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; font-size: 16px">
+<span style="display: flex; align-items: center; gap: 8px">[ADDRESS]<button type="button" class="link" style="height: 44px; border: 0; background: transparent; color: #43700A; font-weight: 600; padding: 0 4px">Map</button></span>
+<span style="display: flex; align-items: center; gap: 8px">[CONTACT NUMBER]<button type="button" class="link" style="height: 44px; border: 0; background: transparent; color: #43700A; font-weight: 600; padding: 0 4px">Call</button></span>
+</div>
+</header>
+
+<sc-if value="{{ isBook }}" hint-placeholder-val="{{ true }}">
+<main style="display: flex; flex-direction: column; gap: 26px; padding-top: 20px">
+<div style="min-height: 68px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px">
+<h1 style="margin: 0; font-size: 48px; line-height: 54px; font-weight: 700; letter-spacing: -1.4px">Book a court</h1>
+<sc-if value="{{ booked }}" hint-placeholder-val="{{ false }}">
+<button type="button" class="press" onClick="{{ openBooking }}" style="flex: 0 1 392px; min-height: 68px; box-sizing: border-box; border: 0; border-radius: 18px; background: #0B1822; color: #FFFFFF; padding: 12px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left">
+<span style="display: flex; flex-direction: column; gap: 2px"><strong style="font-weight: 600">{{ heldTime }}</strong><span style="font-size: 15px">{{ slotShort }}</span></span>
+<span style="display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: #B8E33A">{{ bookedLabel }}<svg width="9" height="15" viewBox="0 0 9 15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5l6 6-6 6"></path></svg></span>
+</button>
+</sc-if>
+</div>
+
+<div class="strip" role="group" aria-label="Day" style="display: flex; gap: 7px; overflow-x: auto; padding: 2px; margin: -2px">
+<sc-for list="{{ days }}" as="d" hint-placeholder-count="15">
+<button type="button" class="press tile" onClick="{{ d.pick }}" aria-pressed="{{ d.on }}" aria-label="{{ d.full }}" style="flex: 1 0 56px; height: 76px; border: 0; border-radius: 16px; background: {{ d.bg }}; color: {{ d.fg }}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0">
+<span style="font-size: 14px; font-weight: 500">{{ d.dow }}</span>
+<span style="font-size: 23px; line-height: 27px; font-weight: 600">{{ d.num }}</span>
+</button>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 28px 32px">
+<section style="flex: 999 1 400px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px">
+<div style="display: flex; flex-direction: column; gap: 1px">
+<h2 style="margin: 0; font-size: 24px; line-height: 30px; font-weight: 600; letter-spacing: -0.5px">{{ dayTitle }}</h2>
+<span style="font-size: 16px; color: #56626B">{{ timesHint }}</span>
+</div>
+<div role="group" aria-label="How long" style="flex: 0 1 330px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 14px; background: #E0E5E8">
+<sc-for list="{{ lengths }}" as="l" hint-placeholder-count="3">
+<button type="button" onClick="{{ l.pick }}" aria-pressed="{{ l.on }}" style="height: 44px; border: 0; border-radius: 11px; background: {{ l.bg }}; box-shadow: {{ l.shadow }}; font-size: 16px; font-weight: {{ l.weight }}">{{ l.label }}</button>
+</sc-for>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{ times }}" as="t" hint-placeholder-count="9">
+<button type="button" class="press tile" onClick="{{ t.pick }}" disabled="{{ t.off }}" aria-pressed="{{ t.on }}" aria-label="{{ t.aria }}" style="height: 84px; border: 0; border-radius: 18px; background: {{ t.bg }}; color: {{ t.fg }}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0">
+<span style="font-size: 20px; font-weight: {{ t.weight }}">{{ t.label }}</span>
+<span style="font-size: 15px; color: {{ t.sub }}">{{ t.note }}</span>
+</button>
+</sc-for>
+</div>
+<sc-if value="{{ noTimes }}" hint-placeholder-val="{{ false }}">
+<button type="button" class="press" onClick="{{ goNext }}" style="align-self: flex-start; min-height: 50px; border: 0; border-radius: 14px; background: #E1EEC2; color: #2F5206; font-weight: 600; padding: 0 22px">{{ nextLabel }}</button>
+</sc-if>
+<span style="font-size: 15px; color: #56626B">₱400 an hour. ₱500 from 6 PM.</span>
+</section>
+
+<section aria-label="Your booking" style="flex: 1 1 392px; min-width: 0; max-width: 100%; box-sizing: border-box; border-radius: 26px; background: #FFFFFF; padding: 24px">
+<sc-if value="{{ noPick }}" hint-placeholder-val="{{ true }}">
+<div style="min-height: 396px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; text-align: center">
+<svg viewBox="0 0 310 142" width="248" height="114" aria-hidden="true" style="display: block"><path d="M2 2h306v138H2zM106 2v138M204 2v138M2 71h104M204 71h104" fill="none" stroke="#C3CDD2" stroke-width="2.5"></path><path d="M155 -2v146" stroke="#C3CDD2" stroke-width="3.5" stroke-dasharray="4 4"></path></svg>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; font-size: 21px; line-height: 27px; font-weight: 600; letter-spacing: -0.4px">Pick a start time</h2>
+<span style="max-width: 260px; color: #56626B">Your booking shows here, with the court and the total.</span>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ hasPick }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h2 aria-live="polite" style="margin: 0; font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.7px">{{ slotTime }}</h2>
+<span style="font-size: 16px; color: #56626B">{{ dayTitle }}</span>
+</div>
+<button type="button" class="press" onClick="{{ closeSheet }}" aria-label="Clear this time" style="flex: none; width: 44px; height: 44px; border: 0; border-radius: 22px; background: #EDF0F2; display: grid; place-items: center; padding: 0"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#2B3A45" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"></path></svg></button>
+</div>
+<div role="group" aria-label="Court" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 14px; background: #E0E5E8">
+<sc-for list="{{ courts }}" as="c" hint-placeholder-count="2">
+<button type="button" onClick="{{ c.pick }}" disabled="{{ c.off }}" aria-pressed="{{ c.on }}" style="height: 44px; border: 0; border-radius: 11px; background: {{ c.bg }}; box-shadow: {{ c.shadow }}; color: {{ c.fg }}; font-size: 16px; font-weight: {{ c.weight }}">{{ c.label }}</button>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="border-radius: 16px; background: #F2F4F5; padding: 0 16px">
+<div style="display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #DDE3E6"><label for="d-name" style="flex: 0 0 72px">Name</label><input id="d-name" type="text" autocomplete="name" value="{{ name }}" onChange="{{ setName }}" placeholder="Your name" style="flex: 1; min-width: 0; height: 54px; border: 0; background: transparent; padding: 0 4px"></div>
+<div style="display: flex; align-items: center; gap: 12px"><label for="d-mobile" style="flex: 0 0 72px">Mobile</label><input id="d-mobile" type="tel" autocomplete="tel" value="{{ mobile }}" onChange="{{ setMobile }}" placeholder="0917 000 0000" style="flex: 1; min-width: 0; height: 54px; border: 0; background: transparent; padding: 0 4px"></div>
+</div>
+<sc-if value="{{ limitHit }}" hint-placeholder-val="{{ false }}">
+<span role="alert" style="padding: 0 4px; font-size: 14px; color: #C40D2B">This number would go over 3 hours that day. Pick fewer hours or another day.</span>
+</sc-if>
+<sc-if value="{{ limitOk }}" hint-placeholder-val="{{ true }}">
+<span style="padding: 0 4px; font-size: 14px; color: #56626B">Only staff see your name and number.</span>
+</sc-if>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 4px">
+<span style="font-size: 15px; color: #56626B">{{ priceParts }}</span>
+<strong style="font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.7px">{{ slotPrice }}</strong>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<button type="button" class="press" onClick="{{ hold }}" disabled="{{ cantHold }}" style="height: 54px; border: 0; border-radius: 16px; background: {{ holdBg }}; color: {{ holdFg }}; font-size: 18px; font-weight: 600">Hold this slot</button>
+<span style="text-align: center; font-size: 14px; color: #56626B">Nothing to pay yet. Next, you pay by GCash.</span>
+</div>
+</div>
+</sc-if>
+</section>
+</div>
+</main>
+</sc-if>
+
+<sc-if value="{{ isBooking }}" hint-placeholder-val="{{ false }}">
+<main style="display: flex; flex-direction: column; gap: 28px; padding-top: 8px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<button type="button" class="link" onClick="{{ goHome }}" style="align-self: flex-start; height: 44px; margin-left: -4px; border: 0; background: transparent; color: #43700A; display: flex; align-items: center; gap: 6px; padding: 0 8px 0 4px"><svg width="10" height="17" viewBox="0 0 10 17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 1.5l-7 7 7 7"></path></svg>All times</button>
+<h1 aria-live="polite" style="margin: 0; font-size: 48px; line-height: 54px; font-weight: 700; letter-spacing: -1.4px">{{ bookingTitle }}</h1>
+<span style="font-size: 18px; line-height: 25px; color: #56626B">{{ bookingText }}</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 28px 32px">
+<div style="flex: 999 1 400px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<section aria-label="Your booking" style="border-radius: 28px; background: #0B1822; color: #FFFFFF; padding: 28px 30px 24px; display: flex; flex-direction: column; gap: 26px; box-shadow: 0 22px 40px -22px rgba(11, 24, 34, 0.7)">
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 3px">
+<strong style="font-size: 36px; line-height: 42px; font-weight: 700; letter-spacing: -1px">{{ slotTime }}</strong>
+<span style="font-size: 18px">{{ dayTitle }}</span>
+</div>
+<div style="display: flex; flex-direction: column; align-items: flex-end; gap: 3px; white-space: nowrap">
+<strong style="font-size: 28px; line-height: 42px; font-weight: 600; letter-spacing: -0.6px">{{ slotPrice }}</strong>
+<span style="font-size: 18px">{{ courtName }}</span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<svg viewBox="0 0 310 62" role="img" aria-label="{{ progressLabel }}" style="display: block; width: 100%; height: auto">
+<rect x="1" y="1" width="308" height="60" fill="#17303C"></rect>
+<rect x="1" y="1" height="60" fill="#2F6670" style="width: {{ reached }}"></rect>
+<path d="M1 1h308v60H1zM106 1v60M204 1v60M1 31h105M204 31h105" fill="none" stroke="#DCE8EB" stroke-width="1.2"></path>
+<path d="M155 -2v66" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="2.5 2.5"></path>
+<g class="ball" style="transform: translateX({{ ballX }})"><circle cx="0" cy="31" r="10" fill="#A5D324"></circle><circle cx="0" cy="31" r="1.2" fill="#3F5E0C"></circle><circle cx="5.6" cy="31" r="1.2" fill="#3F5E0C"></circle><circle cx="2.8" cy="35.8" r="1.2" fill="#3F5E0C"></circle><circle cx="-2.8" cy="35.8" r="1.2" fill="#3F5E0C"></circle><circle cx="-5.6" cy="31" r="1.2" fill="#3F5E0C"></circle><circle cx="-2.8" cy="26.2" r="1.2" fill="#3F5E0C"></circle><circle cx="2.8" cy="26.2" r="1.2" fill="#3F5E0C"></circle></g>
+</svg>
+<div style="display: grid; grid-template-columns: 106fr 98fr 106fr; text-align: center; font-size: 16px">
+<span style="font-weight: {{ w1 }}">Held</span><span style="font-weight: {{ w2 }}">Payment sent</span><span style="font-weight: {{ w3 }}">Confirmed</span>
+</div>
+</div>
+</section>
+<sc-if value="{{ isPay }}" hint-placeholder-val="{{ false }}">
+<button type="button" class="link" onClick="{{ askCancel }}" style="align-self: flex-start; height: 44px; border: 0; background: transparent; color: #C40D2B; padding: 0 4px">Cancel booking</button>
+</sc-if>
+</div>
+
+<div style="flex: 1 1 392px; min-width: 0; max-width: 100%; box-sizing: border-box; border-radius: 26px; background: #FFFFFF; padding: 24px">
+<sc-if value="{{ isPay }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 22px">
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 18px; font-weight: 600">1. Send {{ slotPrice }} in GCash</h2>
+<div style="border-radius: 16px; background: #F2F4F5; padding: 0 16px">
+<div style="min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #DDE3E6"><span style="display: flex; flex-direction: column"><span>[GCASH NUMBER]</span><span style="font-size: 14px; color: #56626B">[GCASH NAME]</span></span><button type="button" class="link" onClick="{{ copyNumber }}" style="min-width: 72px; height: 44px; border: 0; background: transparent; color: #43700A; font-weight: 600; text-align: right; padding: 0">{{ numberCopy }}</button></div>
+<div style="min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px"><span>{{ slotPrice }}</span><button type="button" class="link" onClick="{{ copyAmount }}" style="min-width: 72px; height: 44px; border: 0; background: transparent; color: #43700A; font-weight: 600; text-align: right; padding: 0">{{ amountCopy }}</button></div>
+</div>
+<div style="display: flex; align-items: center; gap: 16px; padding-top: 6px">
+<div style="flex: none; width: 92px; height: 92px; box-sizing: border-box; border-radius: 14px; border: 1.5px dashed #8A979F; display: grid; place-items: center; text-align: center; font-size: 13px; color: #56626B">[QR CODE]</div>
+<div style="display: flex; flex-direction: column; gap: 2px"><strong style="font-weight: 600">Easier on your phone?</strong><span style="font-size: 15px; color: #56626B">Scan to open this booking there, then pay and add your receipt.</span></div>
+</div>
+</section>
+<section style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 18px; font-weight: 600">2. Add your receipt</h2>
+<sc-if value="{{ noReceipt }}" hint-placeholder-val="{{ true }}">
+<button type="button" class="press" onClick="{{ pickReceipt }}" style="min-height: 64px; box-sizing: border-box; border: 1.5px dashed #8A979F; border-radius: 16px; background: #F2F4F5; color: #43700A; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0 16px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 2.500-2.500L20 17M15.500 9h.01"></path></svg>Choose the screenshot</button>
+<span style="padding: 0 4px; font-size: 14px; color: #56626B">We read the reference number for you.</span>
+</sc-if>
+<sc-if value="{{ isReading }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="min-height: 72px; border-radius: 16px; background: #F2F4F5; display: flex; align-items: center; gap: 14px; padding: 0 16px"><svg width="36" height="47" viewBox="0 0 40 52" aria-hidden="true" style="flex: none; display: block"><rect x="1" y="1" width="38" height="50" rx="5" fill="#FFFFFF" stroke="#BAC5CB" stroke-width="1.5"></rect><path d="M9 13h22M9 21h15M9 29h22M9 37h11" stroke="#A9B6BD" stroke-width="3" stroke-linecap="round"></path></svg><span class="pulse" style="font-weight: 500">Reading your receipt…</span></div>
+</sc-if>
+<sc-if value="{{ hasReceipt }}" hint-placeholder-val="{{ false }}">
+<div style="border-radius: 16px; background: #F2F4F5; padding: 0 16px">
+<div style="min-height: 72px; display: flex; align-items: center; gap: 14px; border-bottom: 1px solid #DDE3E6"><svg width="36" height="47" viewBox="0 0 40 52" aria-hidden="true" style="flex: none; display: block"><rect x="1" y="1" width="38" height="50" rx="5" fill="#FFFFFF" stroke="#BAC5CB" stroke-width="1.5"></rect><path d="M9 13h22M9 21h15M9 29h22M9 37h11" stroke="#A9B6BD" stroke-width="3" stroke-linecap="round"></path></svg><span style="flex: 1; font-weight: 500">Receipt added</span><button type="button" class="link" onClick="{{ pickReceipt }}" style="height: 44px; border: 0; background: transparent; color: #43700A; font-weight: 600; padding: 0 0 0 12px">Change</button></div>
+<div style="display: flex; align-items: center; gap: 12px"><label for="d-ref" style="flex: 0 0 86px">Reference</label><input id="d-ref" type="text" inputmode="numeric" value="{{ ref }}" onChange="{{ setRef }}" placeholder="13 digits" style="flex: 1; min-width: 0; height: 54px; border: 0; background: transparent; padding: 0 4px"></div>
+</div>
+<span style="padding: 0 4px; font-size: 14px; color: #56626B">Read from your receipt. Check that it matches.</span>
+</sc-if>
+<button type="button" class="press" onClick="{{ sendRef }}" disabled="{{ noRef }}" style="margin-top: 4px; height: 54px; border: 0; border-radius: 16px; background: {{ refBg }}; color: {{ refFg }}; font-size: 18px; font-weight: 600">Send receipt</button>
+</section>
+</div>
+</sc-if>
+<sc-if value="{{ isAfter }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column">
+<div style="min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #E4E9EB"><span>GCash reference</span><span style="color: #56626B">{{ refShown }}</span></div>
+<div style="min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #E4E9EB"><span>Receipt</span><span style="color: #56626B">Added</span></div>
+<div style="min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #E4E9EB"><span>[ADDRESS]</span><button type="button" class="link" style="height: 44px; border: 0; background: transparent; color: #43700A; font-weight: 600; padding: 0 0 0 12px">Map</button></div>
+<div style="min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px"><span>[CONTACT NUMBER]</span><button type="button" class="link" style="height: 44px; border: 0; background: transparent; color: #43700A; font-weight: 600; padding: 0 0 0 12px">Call</button></div>
+</div>
+<button type="button" class="press" onClick="{{ copyLink }}" style="height: 54px; border: 0; border-radius: 16px; background: #E1EEC2; color: #2F5206; font-size: 18px; font-weight: 600">{{ linkCopy }}</button>
+<span style="text-align: center; font-size: 14px; color: #56626B">Only people with the link can open this booking.</span>
+</div>
+</sc-if>
+</div>
+</div>
+</main>
+</sc-if>
+</div>
+
+<sc-if value="{{ asking }}" hint-placeholder-val="{{ false }}">
+<div class="scrim" style="position: fixed; inset: 0; background: rgba(11, 24, 34, 0.5); display: grid; place-items: center; padding: 24px">
+<div class="pop" role="alertdialog" aria-modal="true" aria-labelledby="d-cancel-title" style="width: 100%; max-width: 420px; box-sizing: border-box; background: #FFFFFF; border-radius: 26px; padding: 28px; display: flex; flex-direction: column; gap: 10px">
+<h2 id="d-cancel-title" style="margin: 0; font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -0.5px">Cancel this booking?</h2>
+<span style="padding-bottom: 10px; color: #56626B">The slot opens for someone else right away. If you already paid, keep it and add your receipt.</span>
+<button type="button" class="press" onClick="{{ keepIt }}" style="height: 52px; border: 0; border-radius: 16px; background: #A5D324; color: #0B1822; font-weight: 600">Keep my booking</button>
+<button type="button" class="press" onClick="{{ cancelIt }}" style="height: 52px; border: 0; border-radius: 16px; background: #F2F4F5; color: #C40D2B; font-weight: 600">Cancel booking</button>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"step":{"editor":null,"default":"book"},"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.wide = true;
+const step = (props && props.step) || 'book';
+const past = ['pay', 'receipt', 'checking', 'confirmed'].includes(step);
+const filled = step !== 'book';
+this.state = {
+screen: past ? (step === 'receipt' ? 'pay' : step) : 'book', receipt: past && step !== 'pay' ? 'read' : '', sheet: step === 'sheet', asking: false, booked: past,
+day: 0, len: filled ? 3 : 1, start: filled ? 14 : 0, court: filled ? 2 : 0,
+name: filled ? 'Rico Valdez' : '', mobile: filled ? '0918 555 0142' : '',
+ref: past && step !== 'pay' ? (step === 'receipt' ? '4012 334 588712' : '4012334588712') : '', copied: '', held: null
+};
+}
+componentWillUnmount() { clearTimeout(this.confirmTimer); clearTimeout(this.copyTimer); clearTimeout(this.readTimer); }
+taken(day, court, h) {
+const t = {
+0: [[9,10,11,13,14,15,16,17,18,19,20],[11,12,13]],
+1: [[9,10,15,16,17,18,19],[9,10,11,17,18]],
+2: [[18,19,20],[19,20]],
+3: [[17,18,19],[]],
+4: [[9,10,11,16,17,18],[16,17]],
+5: [[9,10,11,13,14,16,17,19,20],[9,10,12,13,15,16,18,19]],
+7: [[9,10,18,19],[18,19]]
+};
+const m = this.state.held;
+if (m && m.day === day && m.court === court && h >= m.start && h < m.start + m.len) return true;
+return ((t[day] || [[],[]])[court - 1]).includes(h);
+}
+free(day, start, len) {
+if (start + len > 21 || (day === 0 && start < 12)) return [];
+return [1, 2].filter((c) => { for (let h = start; h < start + len; h++) if (this.taken(day, c, h)) return false; return true; });
+}
+h(n) { return ((n + 11) % 12 + 1) + (n < 12 ? '\u00a0AM' : '\u00a0PM'); }
+move(day, len) {
+const s = this.state, f = s.start ? this.free(day, s.start, len) : [];
+this.setState({ day: day, len: len, start: f.length ? s.start : 0, court: f.includes(s.court) ? s.court : f[0] || 0 });
+}
+price(start, len) { let t = 0; for (let i = start; i < start + len; i++) t += i >= 18 ? 500 : 400; return t; }
+peso(n) { return '\u20b1' + n.toLocaleString('en-US'); }
+copy(key, text) {
+try { const p = navigator.clipboard && navigator.clipboard.writeText(text); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+this.setState({ copied: key });
+clearTimeout(this.copyTimer);
+this.copyTimer = setTimeout(() => this.setState({ copied: '' }), 1800);
+}
+renderVals() {
+const s = this.state;
+const at = (i) => new Date(2026, 11, 26 + i);
+const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const LONG = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const long = (i) => LONG[at(i).getDay()] + ', ' + MON[at(i).getMonth()] + ' ' + at(i).getDate();
+const starts = (day) => { const a = []; for (let n = 9; n < 21; n++) if (this.free(day, n, s.len).length) a.push(n); return a; };
+const hours = s.len === 1 ? '1 hour' : s.len + ' hours';
+const days = Array.from({ length: 15 }, (_, i) => {
+const on = i === s.day, any = starts(i).length > 0;
+return { dow: i === 0 ? 'Today' : DOW[at(i).getDay()], num: at(i).getDate(), on: on, full: long(i) + (any ? '' : ', nothing open for ' + hours), bg: on ? '#A5D324' : any ? '#FFFFFF' : 'transparent', fg: on ? '#0B1822' : any ? '#0B1822' : '#56626B', pick: () => this.move(i, s.len) };
+});
+const seg = (on, off) => ({ on: on, off: !!off, bg: on ? '#FFFFFF' : 'transparent', fg: off ? '#56626B' : '#0B1822', weight: on ? 600 : 500, shadow: on ? '0 1px 3px rgba(16,24,36,0.16)' : 'none' });
+const lengths = [1, 2, 3].map((n) => ({ ...seg(n === s.len), label: n === 1 ? '1 hour' : n + ' hours', pick: () => this.move(s.day, n) }));
+const times = [];
+for (let n = s.day === 0 ? 12 : 9; n < 21; n++) {
+const f = this.free(s.day, n, s.len), ok = f.length > 0, late = n + s.len > 21;
+if (late) continue;
+const cost = this.peso(this.price(n, s.len));
+const fits = [2, 1].find((k) => k < s.len && this.free(s.day, n, k).length > 0);
+const why = fits ? (fits === 1 ? '1 hour only' : '2 hours only') : 'Taken';
+const on = this.wide && n === s.start;
+times.push({ on: on, sub: on ? '#0B1822' : '#56626B', label: this.h(n), note: ok ? cost : why, off: !ok, bg: on ? '#A5D324' : ok ? '#FFFFFF' : 'transparent', fg: ok ? '#0B1822' : '#56626B', weight: ok ? 600 : 400, aria: this.h(n) + (ok ? ', ' + hours + ', ' + cost : ', ' + why.toLowerCase()), pick: () => this.setState({ start: n, court: f[0], sheet: !this.wide }) });
+}
+const open = starts(s.day).length;
+let next = -1;
+for (const i of [...days.keys()].sort((x, y) => (x < s.day) - (y < s.day) || x - y)) if (next < 0 && i !== s.day && starts(i).length) next = i;
+const f = s.start ? this.free(s.day, s.start, s.len) : [];
+const courts = [1, 2].map((c) => ({ ...seg(c === s.court, !f.includes(c)), label: 'Court ' + c + (f.includes(c) ? '' : ', taken'), pick: () => this.setState({ court: c }) }));
+const b = s.held || { day: s.day, start: s.start, len: s.len, court: s.court };
+const picking = s.screen === 'book' && s.start > 0 && (s.sheet || this.wide);
+const v = picking ? { day: s.day, start: s.start, len: s.len, court: s.court } : b;
+const total = v.start ? this.price(v.start, v.len) : 0;
+let dayH = 0, nightH = 0;
+for (let i = v.start; i < v.start + v.len; i++) { if (i >= 18) nightH++; else dayH++; }
+const part = (n, r) => n + (n === 1 ? ' hour' : ' hours') + ' at \u20b1' + r;
+const digits = s.mobile.replace(/\D/g, '').slice(-10);
+const limitHit = picking && s.day === 0 && digits === '9175550101';
+const ready = s.name.trim() !== '' && /^9\d{9}$/.test(digits) && !limitHit;
+const refDigits = s.ref.replace(/\D/g, ''), refOk = refDigits.length >= 8 && s.receipt === 'read';
+const at3 = s.screen === 'confirmed' ? 3 : s.screen === 'checking' ? 2 : 1;
+const by = b.day === 0 && b.start < 14 ? this.h(b.start) : '1:40\u00a0PM';
+const phase = s.phase || at3;
+const stage = s.screen === 'book' ? phase : at3;
+return {
+isBook: s.screen === 'book', isSheet: s.sheet, isBooking: s.screen !== 'book', isPay: s.screen === 'pay', isAfter: s.screen === 'checking' || s.screen === 'confirmed',
+days: days, lengths: lengths, times: times, courts: courts,
+noTimes: open === 0 && next >= 0, nextLabel: next >= 0 ? 'See ' + long(next) : '', goNext: () => this.move(next, s.len),
+timesHint: open === 0 ? 'No ' + hours + ' in a row left this day.' : 'Pick a start time for ' + hours + '.',
+hasPick: picking, noPick: !picking, heldTime: b.start ? this.h(b.start) + ' to ' + this.h(b.start + b.len) : '',
+dayTitle: s.screen === 'book' ? long(s.day) : long(b.day),
+slotTime: v.start ? this.h(v.start) + ' to ' + this.h(v.start + v.len) : '', slotPrice: this.peso(total), courtName: 'Court ' + v.court,
+slotShort: 'Court ' + b.court + ', ' + DOW[at(b.day).getDay()] + ', ' + MON[at(b.day).getMonth()].slice(0, 3) + ' ' + at(b.day).getDate(),
+priceParts: [dayH ? part(dayH, 400) : '', nightH ? part(nightH, 500) : ''].filter(Boolean).join(', '),
+closeSheet: () => this.setState({ sheet: false, start: 0, court: 0 }),
+name: s.name, mobile: s.mobile, ref: s.ref,
+setName: (e) => this.setState({ name: e.target.value }), setMobile: (e) => this.setState({ mobile: e.target.value }), setRef: (e) => this.setState({ ref: e.target.value }),
+limitHit: limitHit, limitOk: !limitHit,
+cantHold: !ready, holdBg: ready ? '#A5D324' : '#DDE2E5', holdFg: ready ? '#0B1822' : '#56626B',
+hold: () => this.setState({ start: 0, sheet: false, screen: 'pay', booked: true, ref: '', receipt: '', phase: 1, held: { day: s.day, start: s.start, len: s.len, court: s.court } }),
+booked: s.booked, bookedLabel: ['', 'Pay by ' + by, 'Checking', 'Confirmed'][stage],
+openBooking: () => this.setState({ screen: ['', 'pay', 'checking', 'confirmed'][stage] }),
+goHome: () => this.setState({ screen: 'book', phase: at3, held: b, start: 0 }),
+bookingTitle: ['', 'Pay by ' + by, 'Payment sent', 'You\u2019re booked'][at3],
+bookingText: ['', 'Your slot is held until then.', 'Staff are checking it in GCash. You can close this page and come back any time.', 'See you on the court.'][at3],
+progressLabel: 'Step ' + at3 + ' of 3: ' + ['', 'held', 'payment sent', 'confirmed'][at3],
+reached: ['', '105px', '203px', '308px'][at3], ballX: ['', '53px', '130px', '257px'][at3],
+w1: at3 === 1 ? 700 : 400, w2: at3 === 2 ? 700 : 400, w3: at3 === 3 ? 700 : 400,
+copyNumber: () => this.copy('number', '[GCASH NUMBER]'), copyAmount: () => this.copy('amount', String(total)), copyLink: () => this.copy('link', 'Your booking link'),
+numberCopy: s.copied === 'number' ? 'Copied' : 'Copy', amountCopy: s.copied === 'amount' ? 'Copied' : 'Copy', linkCopy: s.copied === 'link' ? 'Link copied' : 'Copy booking link',
+noReceipt: s.receipt === '', isReading: s.receipt === 'reading', hasReceipt: s.receipt === 'read',
+pickReceipt: () => { this.setState({ receipt: 'reading', ref: '' }); clearTimeout(this.readTimer); this.readTimer = setTimeout(() => this.setState({ receipt: 'read', ref: '4012 334 588712' }), 1500); },
+noRef: !refOk, refBg: refOk ? '#A5D324' : '#DDE2E5', refFg: refOk ? '#0B1822' : '#56626B', refShown: refDigits,
+sendRef: () => {
+this.setState({ screen: 'checking', phase: 2 });
+clearTimeout(this.confirmTimer);
+this.confirmTimer = setTimeout(() => this.setState((p) => ({ phase: 3, screen: p.screen === 'checking' ? 'confirmed' : p.screen })), 5000);
+},
+asking: s.asking, askCancel: () => this.setState({ asking: true }), keepIt: () => this.setState({ asking: false }),
+cancelIt: () => this.setState({ asking: false, screen: 'book', booked: false, held: null, start: 0, court: 0, ref: '', receipt: '', phase: 0 })
+};
+}
+}
+</script>
+</body>
+</html>

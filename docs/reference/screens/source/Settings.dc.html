@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#0D4A5C}a:hover{color:#10262E}
+.shell{display:flex;align-items:stretch;min-height:100vh}
+.side{flex:0 0 208px;display:flex;flex-direction:column;gap:20px;padding:24px 16px}
+.links{display:flex;flex-direction:column;gap:4px}
+.page{flex:1 1 0;min-width:0;padding:28px 32px 36px}
+.row{display:flex;flex-wrap:wrap;gap:14px 32px;padding:22px 24px;border-bottom:1px solid #D5DFE2}
+.row:last-child{border-bottom:0}
+.name{flex:1 1 230px;display:flex;flex-direction:column;gap:4px}
+.fields{flex:3 1 420px;min-width:0;display:flex;flex-wrap:wrap;gap:14px}
+.f{flex:1 1 150px;min-width:0;display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:600}
+.f input,.f select{height:46px;box-sizing:border-box;width:100%;border:1px solid #8FA3AA;border-radius:8px;background:#FFFFFF;color:#10262E;padding:0 12px;font-family:inherit;font-size:16px}
+@media (max-width:760px){.shell{flex-direction:column}.side{flex:none;padding:14px 16px;gap:10px}.links{flex-direction:row;flex-wrap:wrap}.page{padding:18px 16px 28px}.row{padding:18px 16px}.fields{flex-basis:100%}}
+</style>
+</helmet>
+<div class="shell" style="background: #EDF2F3; color: #10262E; font-family: 'Barlow', 'Segoe UI', system-ui, sans-serif; font-variant-numeric: tabular-nums">
+<nav class="side" aria-label="Main" style="background: #0D4A5C; color: #FFFFFF">
+<span style="font-size: 16px; font-weight: 700; padding: 0 12px">[COURT NAME]</span>
+<div class="links">
+<a href="AdminSchedule.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 8px; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none; display: flex; align-items: center">Schedule</a>
+<a href="Bookings.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 8px; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none; display: flex; align-items: center">Bookings</a>
+<a href="Summary.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 8px; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none; display: flex; align-items: center">Summary</a>
+<a href="Settings.dc.html" aria-current="page" style="min-height: 44px; padding: 0 12px; border-radius: 8px; background: #D8F04B; color: #10262E; font-size: 16px; font-weight: 700; text-decoration: none; display: flex; align-items: center">Settings</a>
+</div>
+</nav>
+
+<main class="page" style="box-sizing: border-box; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<h1 style="margin: 0; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 42px; line-height: 1; font-weight: 700">Settings</h1>
+<button type="button" style="height: 48px; padding: 0 22px; border: 0; border-radius: 8px; background: #D8F04B; color: #10262E; font-family: inherit; font-size: 17px; font-weight: 700; cursor: pointer">Save changes</button>
+</div>
+
+<div style="background: #FFFFFF; border-radius: 12px">
+<section class="row">
+<div class="name"><h2 style="margin: 0; font-size: 18px; font-weight: 700">Daily limit</h2><p style="margin: 0; font-size: 15px; line-height: 1.4; color: #41565E; text-wrap: pretty">Keeps clubs from taking the courts for open play. Counts both courts.</p></div>
+<div class="fields"><label class="f" style="max-width: 260px">Most hours per customer, per day<input type="number" min="1" max="12" value="3"></label></div>
+</section>
+<section class="row">
+<div class="name"><h2 style="margin: 0; font-size: 18px; font-weight: 700">Rates</h2><p style="margin: 0; font-size: 15px; line-height: 1.4; color: #41565E; text-wrap: pretty">New rates apply to new bookings only.</p></div>
+<div class="fields">
+<label class="f">Day rate, per hour<input type="text" inputmode="numeric" value="₱400"></label>
+<label class="f">Night rate, per hour<input type="text" inputmode="numeric" value="₱500"></label>
+<label class="f">Night rate starts<select><option>6 PM</option></select></label>
+</div>
+</section>
+<section class="row">
+<div class="name"><h2 style="margin: 0; font-size: 18px; font-weight: 700">Opening hours</h2></div>
+<div class="fields">
+<label class="f">Opens<select><option>9 AM</option></select></label>
+<label class="f">Closes<select><option>9 PM</option></select></label>
+<label class="f">Days shown to customers<input type="number" min="1" max="60" value="14"></label>
+</div>
+</section>
+<section class="row">
+<div class="name"><h2 style="margin: 0; font-size: 18px; font-weight: 700">Court names</h2></div>
+<div class="fields">
+<label class="f">First court<input type="text" value="Court 1"></label>
+<label class="f">Second court<input type="text" value="Court 2"></label>
+</div>
+</section>
+<section class="row">
+<div class="name"><h2 style="margin: 0; font-size: 18px; font-weight: 700">Online payment</h2><p style="margin: 0; font-size: 15px; line-height: 1.4; color: #41565E; text-wrap: pretty">Customers pay to this account. Unpaid slots open again after the hold.</p></div>
+<div class="fields">
+<label class="f">GCash name<input type="text" value="[GCASH NAME]"></label>
+<label class="f">GCash number<input type="text" inputmode="numeric" value="[GCASH NUMBER]"></label>
+<label class="f">Hold unpaid slots for<select><option>2 hours</option></select></label>
+</div>
+</section>
+<section class="row">
+<div class="name"><h2 style="margin: 0; font-size: 18px; font-weight: 700">Payment methods</h2></div>
+<div class="fields" style="align-items: center; gap: 12px 22px; font-size: 16px; font-weight: 600">
+<label style="min-height: 44px; display: flex; align-items: center; gap: 10px"><input type="checkbox" checked style="width: 22px; height: 22px; margin: 0; accent-color: #0D4A5C">GCash</label>
+<label style="min-height: 44px; display: flex; align-items: center; gap: 10px"><input type="checkbox" checked style="width: 22px; height: 22px; margin: 0; accent-color: #0D4A5C">Cash</label>
+<label style="min-height: 44px; display: flex; align-items: center; gap: 10px"><input type="checkbox" checked style="width: 22px; height: 22px; margin: 0; accent-color: #0D4A5C">Bank transfer</label>
+<label style="min-height: 44px; display: flex; align-items: center; gap: 10px"><input type="checkbox" checked style="width: 22px; height: 22px; margin: 0; accent-color: #0D4A5C">Other</label>
+</div>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":790}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

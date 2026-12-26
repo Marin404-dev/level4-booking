@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Staff panel on a phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+button,input,select{font:inherit;color:inherit;letter-spacing:inherit}
+button,select{cursor:pointer}button:disabled{cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #43700A;outline-offset:2px}
+.strip{scrollbar-width:none}.strip::-webkit-scrollbar{display:none}
+.press{transition:transform .12s ease}.press:active:not(:disabled){transform:scale(.98)}
+.slot:hover{background:#E1EEC2;border-color:#7FA51B;color:#2F5206}.nav:hover{background:#DDE3E6}.link:hover{text-decoration:underline;text-underline-offset:3px}
+.row:last-child,.list>:last-child{border-bottom:0!important}.set+.set{border-top:1px solid #E4E9EB}
+.knob{transition:transform .18s ease}.sheet{animation:rise .32s cubic-bezier(.2,.85,.25,1)}.scrim,.toast{animation:dim .22s ease}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;background:#FFFFFF;border-radius:20px;font-size:16px;text-align:left}
+.t th,.t td{padding:5px 8px;border-bottom:1px solid #E4E9EB;font-weight:400}.t thead th{padding:14px 8px;font-size:15px;color:#56626B}
+.t tfoot th,.t tfoot td{padding:16px 8px;border-bottom:0;font-weight:600;background:#F8FAFA}.t tr>:first-child{padding-left:20px}.t tr>:last-child{padding-right:20px}
+@keyframes rise{from{transform:translateY(100%)}}@keyframes dim{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.sheet,.scrim,.toast{animation:none}.press,.knob{transition:none}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: {{ rootH }}; overflow: hidden; background: #F2F4F5; color: #0B1822; font-family: -apple-system, 'Inter', system-ui, sans-serif; font-size: 17px; line-height: 1.3; letter-spacing: -0.2px">
+<sc-if value="{{ isSignin }}" hint-placeholder-val="{{ false }}">
+<main style="height: 100%; box-sizing: border-box; padding: 96px 20px 32px"><div style="width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 16px"><img src="/_blob/5c6437c8195a4abde0a3e33df8aad898" alt="Level 4 Pickleball logo" width="88" height="88" style="width: 88px; height: 88px; border-radius: 21px"><h1 style="margin: 0; font-size: 34px; line-height: 40px; font-weight: 700; letter-spacing: -0.8px">Staff sign in</h1></div>
+<div style="border-radius: 16px; background: #FFFFFF; padding: 0 16px"><div style="display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #E4E9EB"><label for="p-email" style="flex: 0 0 88px">Email</label><input id="p-email" type="email" autocomplete="username" style="flex: 1; min-width: 0; height: 54px; border: 0; background: transparent; padding: 0 4px"></div><div style="display: flex; align-items: center; gap: 12px"><label for="p-pw" style="flex: 0 0 88px">Password</label><input id="p-pw" type="password" autocomplete="current-password" style="flex: 1; min-width: 0; height: 54px; border: 0; background: transparent; padding: 0 4px"></div></div>
+<button type="button" class="press" onClick="{{ signIn }}" style="min-height: 52px; border: 0; border-radius: 15px; background: #A5D324; color: #0B1822; font-weight: 600; padding: 0 16px">Sign in</button>
+</div></main>
+</sc-if>
+<sc-if value="{{ isSchedule }}" hint-placeholder-val="{{ true }}">
+<main class="strip" style="height: 100%; box-sizing: border-box; overflow-y: auto; padding: 22px 20px 104px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><h1 style="margin: 0; font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: -1px">Schedule</h1><button type="button" class="press" onClick="{{ addNew }}" aria-label="Add booking or close hours" style="flex: none; width: 48px; height: 48px; border: 0; border-radius: 24px; background: #A5D324; color: #0B1822; display: grid; place-items: center; padding: 0"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M10 2v16M2 10h16"></path></svg></button></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><button type="button" class="press" onClick="{{ prev }}" disabled="{{ noPrev }}" aria-label="Previous day" style="flex: none; width: 44px; height: 44px; border: 0; border-radius: 22px; background: #FFFFFF; color: #0B1822; display: grid; place-items: center; padding: 0"><svg width="10" height="17" viewBox="0 0 10 17" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 1.5l-7 7 7 7"></path></svg></button><button type="button" onClick="{{ toToday }}" style="flex: 1; height: 44px; border: 0; background: transparent; font-size: 18px; font-weight: 600; padding: 0">{{ dayShort }}</button><button type="button" class="press" onClick="{{ next }}" aria-label="Next day" style="flex: none; width: 44px; height: 44px; border: 0; border-radius: 22px; background: #FFFFFF; color: #0B1822; display: grid; place-items: center; padding: 0"><svg width="10" height="17" viewBox="0 0 10 17" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5l7 7-7 7"></path></svg></button></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px"><div style="display: flex; flex-direction: column"><strong style="font-size: 21px; line-height: 28px; font-weight: 700; letter-spacing: -0.8px">{{ statHours }}</strong><span style="font-size: 15px; color: #56626B">hours booked</span></div><div style="display: flex; flex-direction: column"><strong style="font-size: 21px; line-height: 28px; font-weight: 700; letter-spacing: -0.8px">{{ statPaid }}</strong><span style="font-size: 15px; color: #56626B">collected</span></div><div style="display: flex; flex-direction: column"><strong style="font-size: 21px; line-height: 28px; font-weight: 700; letter-spacing: -0.8px">{{ statLeft }}</strong><span style="font-size: 15px; color: #56626B">unpaid</span></div></div>
+<sc-for list="{{ checksToday }}" as="c" hint-placeholder-count="1">
+<button type="button" class="press" onClick="{{ c.pick }}" style="min-height: 56px; border: 0; border-radius: 16px; background: #0B1822; color: #FFFFFF; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; padding: 8px 16px"><span style="font-weight: 600">{{ c.text }}</span><span style="display: flex; align-items: center; gap: 8px; font-weight: 600; color: #B8E33A">Check<svg width="10" height="17" viewBox="0 0 10 17" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5l7 7-7 7"></path></svg></span></button>
+</sc-for>
+<div style="display: grid; grid-template-columns: 50px repeat(2, minmax(0, 1fr)); grid-template-rows: 30px repeat(12, 50px); gap: 6px 8px">
+<span style="grid-column: 2; grid-row: 1; font-weight: 600">Court 1</span><span style="grid-column: 3; grid-row: 1; font-weight: 600">Court 2</span>
+<sc-for list="{{ hours }}" as="h" hint-placeholder-count="12">
+<span style="grid-column: 1; grid-row: {{ h.row }}; font-size: 15px; color: #56626B; white-space: nowrap">{{ h.t }}</span>
+</sc-for>
+<sc-for list="{{ open }}" as="o" hint-placeholder-count="10">
+<button type="button" class="slot" onClick="{{ o.pick }}" aria-label="{{ o.aria }}" style="grid-column: {{ o.col }}; grid-row: {{ o.row }}; border: 1.5px dashed #BAC5CB; border-radius: 12px; background: transparent; color: #56626B; font-size: 15px; padding: 0">Open</button>
+</sc-for>
+<sc-for list="{{ blocks }}" as="b" hint-placeholder-count="5">
+<button type="button" class="press" onClick="{{ b.pick }}" style="grid-column: {{ b.col }}; grid-row: {{ b.row }}; min-width: 0; border: 0; border-radius: 12px; background: {{ b.bg }}; color: {{ b.fg }}; box-shadow: {{ b.ring }}; padding: 9px 12px; display: flex; flex-direction: {{ b.dir }}; align-items: {{ b.align }}; justify-content: {{ b.between }}; gap: 1px 8px; text-align: left; overflow: hidden"><strong style="font-weight: 600">{{ b.name }}</strong><span style="font-size: 15px">{{ b.note }}</span></button>
+</sc-for>
+</div>
+</main>
+</sc-if>
+<sc-if value="{{ isBookings }}" hint-placeholder-val="{{ false }}">
+<main class="strip" style="height: 100%; box-sizing: border-box; overflow-y: auto; padding: 22px 20px 104px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><h1 style="margin: 0; font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: -1px">Bookings</h1><button type="button" class="press" onClick="{{ addNewFromList }}" aria-label="Add booking or close hours" style="flex: none; width: 48px; height: 48px; border: 0; border-radius: 24px; background: #A5D324; color: #0B1822; display: grid; place-items: center; padding: 0"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M10 2v16M2 10h16"></path></svg></button></div>
+<input id="p-q" type="search" aria-label="Search by name or mobile" placeholder="Name or mobile" value="{{ q }}" onChange="{{ setQ }}" style="width: 100%; flex: 0 0 48px; min-width: 0; box-sizing: border-box; height: 48px; border: 0; border-radius: 14px; background: #FFFFFF; padding: 0 16px">
+<div style="flex: 0 0 auto; display: flex; align-items: center; gap: 8px; border-radius: 14px; background: #FFFFFF; padding: 0 14px"><label for="p-from" style="font-size: 15px; color: #56626B">From</label><input id="p-from" type="date" value="{{ from }}" onChange="{{ setFrom }}" style="flex: 1; min-width: 0; height: 48px; border: 0; background: transparent; font-size: 16px"><label for="p-to" style="font-size: 15px; color: #56626B">to</label><input id="p-to" type="date" value="{{ to }}" onChange="{{ setTo }}" style="flex: 1; min-width: 0; height: 48px; border: 0; background: transparent; font-size: 16px"></div>
+<div class="strip" role="group" aria-label="Show" style="flex: none; display: flex; gap: 8px; overflow-x: auto; margin: 0 -20px; padding: 0 20px"><sc-for list="{{ chips }}" as="c" hint-placeholder-count="4">
+<button type="button" class="press" onClick="{{ c.pick }}" aria-pressed="{{ c.on }}" style="flex: none; height: 44px; border: 0; border-radius: 22px; background: {{ c.bg }}; color: {{ c.fg }}; font-size: 16px; font-weight: 500; padding: 0 18px">{{ c.label }}</button>
+</sc-for></div>
+<sc-for list="{{ groups }}" as="g" hint-placeholder-count="2">
+<section style="display: flex; flex-direction: column; gap: 8px"><h2 style="margin: 0; padding: 0 4px; font-size: 16px; font-weight: 600; color: #56626B">{{ g.title }}</h2><div class="list" style="border-radius: 18px; background: #FFFFFF; padding: 0 16px"><sc-for list="{{ g.items }}" as="r" hint-placeholder-count="3"><button type="button" class="row" onClick="{{ r.pick }}" style="width: 100%; min-height: 66px; border: 0; border-bottom: 1px solid #E4E9EB; background: transparent; color: {{ r.fg }}; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; padding: 0"><span style="display: flex; flex-direction: column"><strong style="font-weight: 600; text-decoration: {{ r.strike }}">{{ r.name }}</strong><span style="font-size: 15px; color: #56626B">{{ r.court }}, {{ r.time }}</span></span><span style="flex: none; border-radius: 9px; background: {{ r.rightBg }}; color: {{ r.rightFg }}; font-size: 15px; font-weight: {{ r.rightW }}; padding: {{ r.rightPad }}">{{ r.right }}</span></button></sc-for></div></section>
+</sc-for>
+<sc-if value="{{ hasRows }}" hint-placeholder-val="{{ true }}">
+<div style="border-radius: 18px; background: #E9EDEF; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px"><span style="display: flex; justify-content: space-between; gap: 12px"><strong style="font-weight: 600">{{ tHours }}</strong><strong style="font-weight: 600">{{ tDue }}</strong></span><span style="display: flex; justify-content: space-between; gap: 12px; font-size: 15px; color: #56626B"><span>{{ tActive }}</span><span>{{ tPaid }} paid, {{ tBal }} left</span></span></div>
+</sc-if>
+<sc-if value="{{ noRows }}" hint-placeholder-val="{{ false }}">
+<div style="border-radius: 20px; background: #FFFFFF; padding: 40px 24px; text-align: center; display: flex; flex-direction: column; gap: 4px"><strong style="font-size: 19px; font-weight: 600">No bookings match</strong><span style="color: #56626B">Try another name or widen the dates.</span></div>
+</sc-if>
+</main>
+</sc-if>
+<sc-if value="{{ isSummary }}" hint-placeholder-val="{{ false }}">
+<main class="strip" style="height: 100%; box-sizing: border-box; overflow-y: auto; padding: 22px 20px 104px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><h1 style="margin: 0; font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: -1px">December</h1><div style="display: flex; gap: 8px"><button type="button" class="press" onClick="{{ noop }}" aria-label="Previous month" style="flex: none; width: 44px; height: 44px; border: 0; border-radius: 22px; background: #FFFFFF; color: #0B1822; display: grid; place-items: center; padding: 0"><svg width="10" height="17" viewBox="0 0 10 17" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 1.5l-7 7 7 7"></path></svg></button><button type="button" class="press" onClick="{{ noop }}" aria-label="Next month" style="flex: none; width: 44px; height: 44px; border: 0; border-radius: 22px; background: #FFFFFF; color: #0B1822; display: grid; place-items: center; padding: 0"><svg width="10" height="17" viewBox="0 0 10 17" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5l7 7-7 7"></path></svg></button></div></div>
+<section aria-label="Income this month" style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 32px"><div style="display: flex; flex-direction: column"><strong style="font-size: 44px; line-height: 51px; font-weight: 700; letter-spacing: -0.8px">{{ exp }}</strong><span style="font-size: 15px; color: #56626B">expected this month</span></div><div style="display: flex; flex-direction: column"><strong style="font-size: 26px; line-height: 33px; font-weight: 700; letter-spacing: -0.8px">{{ mHours }}</strong><span style="font-size: 15px; color: #56626B">hours booked</span></div></div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div aria-hidden="true" style="height: 20px; border-radius: 10px; overflow: hidden; background: #C9E0E4"><div style="width: {{ colW }}; height: 20px; background: #0B1822"></div></div>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px"><span style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 4px; background: #0B1822"></span><span><strong style="font-weight: 600">{{ col }}</strong> collected</span></span><span style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 4px; background: #C9E0E4"></span><span><strong style="font-weight: 600">{{ unp }}</strong> still unpaid</span></span></div>
+<span style="font-size: 15px; color: #56626B">{{ kept }}</span>
+</div>
+</section>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 26px 28px">
+<section style="flex: 999 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -0.4px">By day</h2>
+<div style="border-radius: 20px; background: #FFFFFF; padding: 6px 20px; padding: 0 20px">
+<sc-for list="{{ byDay }}" as="d" hint-placeholder-count="6">
+<button type="button" class="row" onClick="{{ d.go }}" style="width: 100%; min-height: 68px; border: 0; background: transparent; padding: 10px 0; display: flex; flex-direction: column; justify-content: center; gap: 8px; text-align: left; border-bottom: 1px solid #E4E9EB">
+<span style="display: flex; justify-content: space-between; gap: 12px; width: 100%"><span><strong style="font-weight: 600">{{ d.date }}</strong> <span style="font-size: 15px; color: #56626B">{{ d.hours }}, {{ d.open }} open</span></span><span style="white-space: nowrap"><strong style="font-weight: 600">{{ d.exp }}</strong></span></span>
+<span aria-hidden="true" style="display: flex; gap: 2px; width: 100%; height: 8px"><span style="width: {{ d.w1 }}; border-radius: 4px; background: #0B1822"></span><span style="width: {{ d.w2 }}; border-radius: 4px; background: #C9E0E4"></span></span>
+<span style="font-size: 15px; color: #56626B">{{ d.col }} collected, {{ d.unp }} unpaid</span>
+</button>
+</sc-for>
+</div>
+</section>
+<div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 26px">
+<section style="display: flex; flex-direction: column; gap: 10px"><h2 style="margin: 0; font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -0.4px">By court</h2>
+<div style="border-radius: 20px; background: #FFFFFF; padding: 6px 20px">
+<sc-for list="{{ byCourt }}" as="c" hint-placeholder-count="2">
+<div style="padding: 12px 0; display: flex; flex-direction: column; gap: 2px"><span style="display: flex; justify-content: space-between; gap: 12px"><strong style="font-weight: 600">{{ c.name }}</strong><strong style="font-weight: 600">{{ c.exp }}</strong></span><span style="font-size: 15px; color: #56626B">{{ c.hours }}, {{ c.col }} collected, {{ c.unp }} unpaid</span></div>
+</sc-for>
+</div>
+</section>
+<section style="display: flex; flex-direction: column; gap: 10px"><h2 style="margin: 0; font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -0.4px">Collected by method</h2>
+<div style="border-radius: 20px; background: #FFFFFF; padding: 6px 20px">
+<sc-for list="{{ byMethod }}" as="m" hint-placeholder-count="3">
+<div style="min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px"><span>{{ m.name }}</span><strong style="font-weight: 600">{{ m.amt }}</strong></div>
+</sc-for>
+</div>
+</section>
+</div>
+</div>
+</main>
+</sc-if>
+<sc-if value="{{ isSettings }}" hint-placeholder-val="{{ false }}">
+<main class="strip" style="height: 100%; box-sizing: border-box; overflow-y: auto; padding: 22px 20px 104px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><h1 style="margin: 0; font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: -1px">Settings</h1><button type="button" class="press" onClick="{{ saveSettings }}" style="min-height: 52px; border: 0; border-radius: 15px; background: #A5D324; color: #0B1822; font-weight: 600; padding: 0 16px; min-height: 46px; padding: 0 22px">Save</button></div>
+<div style="display: flex; flex-direction: column; gap: 28px">
+<sc-if value="{{ hasErr }}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="border-radius: 14px; background: #FBE1E5; color: #8D0A20; padding: 14px 18px; font-weight: 600">{{ err }}</div>
+</sc-if>
+<section style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 32px"><div style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 3px; padding-top: 4px"><h2 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 600">Online booking</h2><span style="font-size: 15px; line-height: 21px; color: #56626B">Off until the GCash name and number are filled in.</span></div><div style="flex: 999 1 340px; min-width: 0; border-radius: 18px; background: #FFFFFF; padding: 0 18px"><div style="min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px"><span>Customers can book online</span><button type="button" role="switch" aria-checked="{{ online.on }}" aria-label="Customers can book online" onClick="{{ toggleOnline }}" style="flex: none; width: 52px; height: 32px; border: 0; border-radius: 16px; background: {{ online.bg }}; padding: 3px; margin: 6px 0"><span class="knob" style="display: block; width: 26px; height: 26px; border-radius: 13px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(11,24,34,0.35); transform: translateX({{ online.x }})"></span></button></div></div></section>
+<sc-for list="{{ settings }}" as="g" hint-placeholder-count="5">
+<section style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 32px"><div style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 3px; padding-top: 4px"><h2 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 600">{{ g.title }}</h2><span style="font-size: 15px; line-height: 21px; color: #56626B">{{ g.hint }}</span></div><div style="flex: 999 1 340px; min-width: 0; border-radius: 18px; background: #FFFFFF; padding: 0 18px"><sc-for list="{{ g.fields }}" as="f" hint-placeholder-count="2">
+<div class="set" style="min-height: 54px; display: flex; align-items: center; justify-content: space-between; gap: 12px"><label for="{{ f.id }}" style="flex: 0 1 auto">{{ f.label }}</label>
+<sc-if value="{{ f.isText }}" hint-placeholder-val="{{ true }}"><input id="{{ f.id }}" type="text" inputmode="{{ f.mode }}" value="{{ f.value }}" onChange="{{ f.change }}" placeholder="{{ f.hint }}" style="flex: 1 1 90px; min-width: 0; height: 48px; border: 0; background: transparent; text-align: right; padding: 0 2px"></sc-if>
+<sc-if value="{{ f.isSelect }}" hint-placeholder-val="{{ false }}"><select id="{{ f.id }}" value="{{ f.value }}" onChange="{{ f.change }}" style="flex: none; height: 48px; border: 0; background: transparent"><sc-for list="{{ f.options }}" as="o" hint-placeholder-count="2"><option value="{{ o.v }}">{{ o.t }}</option></sc-for></select></sc-if></div>
+</sc-for></div></section>
+</sc-for>
+<section style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 32px"><div style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 3px; padding-top: 4px"><h2 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 600">Payment methods</h2><span style="font-size: 15px; line-height: 21px; color: #56626B">What staff can choose when they record a payment.</span></div><div style="flex: 999 1 340px; min-width: 0; border-radius: 18px; background: #FFFFFF; padding: 0 18px"><sc-for list="{{ methods }}" as="m" hint-placeholder-count="4">
+<div class="set" style="min-height: 54px; display: flex; align-items: center; justify-content: space-between; gap: 12px"><span>{{ m.name }}</span><button type="button" role="switch" aria-checked="{{ m.on }}" aria-label="{{ m.name }}" onClick="{{ m.flip }}" style="flex: none; width: 52px; height: 32px; border: 0; border-radius: 16px; background: {{ m.bg }}; padding: 3px; margin: 6px 0"><span class="knob" style="display: block; width: 26px; height: 26px; border-radius: 13px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(11,24,34,0.35); transform: translateX({{ m.x }})"></span></button></div>
+</sc-for></div></section>
+</div>
+<button type="button" class="press" onClick="{{ signOut }}" style="min-height: 48px; border: 0; border-radius: 14px; background: #FFFFFF; color: #0B1822; font-weight: 600; padding: 0 16px">Sign out</button>
+</main>
+</sc-if>
+<sc-if value="{{ isApp }}" hint-placeholder-val="{{ true }}">
+<nav aria-label="Staff" style="position: absolute; left: 0; right: 0; bottom: 0; height: 78px; box-sizing: border-box; padding: 4px 8px 16px; background: #FFFFFF; border-top: 1px solid #DDE3E6; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr))"><button type="button" onClick="{{ n1.go }}" aria-current="{{ n1.on }}" style="position: relative; height: 58px; border: 0; background: transparent; color: {{ n1.tab }}; font-size: 13px; font-weight: {{ n1.w }}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6.5h17v14h-17zM3.5 10.5h17M8 3.5v5M16 3.5v5"></path></svg><span>Schedule</span></button><button type="button" onClick="{{ n2.go }}" aria-current="{{ n2.on }}" aria-label="{{ countLabel }}" style="position: relative; height: 58px; border: 0; background: transparent; color: {{ n2.tab }}; font-size: 13px; font-weight: {{ n2.w }}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 6h12M8.5 12h12M8.5 18h12M4 6h.01M4 12h.01M4 18h.01"></path></svg><span>Bookings</span><sc-if value="{{ hasCount }}" hint-placeholder-val="{{ true }}">
+<span style="position: absolute; top: 1px; left: 50%; margin-left: 5px; min-width: 21px; height: 21px; box-sizing: border-box; border-radius: 11px; background: #A5D324; color: #0B1822; font-size: 13px; line-height: 21px; font-weight: 700; padding: 0 6px">{{ count }}</span>
+</sc-if></button><button type="button" onClick="{{ n3.go }}" aria-current="{{ n3.on }}" style="position: relative; height: 58px; border: 0; background: transparent; color: {{ n3.tab }}; font-size: 13px; font-weight: {{ n3.w }}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20.5v-7M10 20.5V4.500M16 20.5v-10M21 20.5H3"></path></svg><span>Summary</span></button><button type="button" onClick="{{ n4.go }}" aria-current="{{ n4.on }}" style="position: relative; height: 58px; border: 0; background: transparent; color: {{ n4.tab }}; font-size: 13px; font-weight: {{ n4.w }}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.800a2.200 2.200 0 1 0 0 4.400 2.200 2.200 0 0 0 0-4.400zM9 14.800a2.200 2.200 0 1 0 0 4.400 2.200 2.200 0 0 0 0-4.400z"></path></svg><span>Settings</span></button></nav>
+</sc-if>
+<sc-if value="{{ panelOpen }}" hint-placeholder-val="{{ false }}">
+<div class="scrim" style="position: absolute; inset: 0; background: rgba(11, 24, 34, 0.5)"></div>
+<div class="sheet strip" role="dialog" aria-modal="true" aria-label="Booking" style="position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; max-height: calc(100% - 28px); overflow-y: auto; background: #F2F4F5; border-radius: 28px 28px 0 0; padding: 22px 20px 26px">
+<sc-if value="{{ isDetails }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 3px; min-width: 0">
+<h2 style="margin: 0; font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -0.6px">{{ name }}</h2>
+<span style="font-size: 16px; color: #56626B">{{ when }}</span><span style="font-size: 16px; color: #56626B">{{ whenDay }}</span>
+</div>
+<div style="flex: none; display: flex; align-items: center; gap: 10px"><span style="border-radius: 9px; background: {{ chipBg }}; color: {{ chipFg }}; padding: 5px 10px; font-size: 14px; font-weight: 600; white-space: nowrap">{{ chip }}</span><button type="button" class="press" onClick="{{ shut }}" aria-label="Close" style="width: 44px; height: 44px; border: 0; border-radius: 22px; background: #E0E5E8; display: grid; place-items: center; padding: 0"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#2B3A45" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"></path></svg></button></div>
+</div>
+<div style="border-radius: 16px; background: #FFFFFF; padding: 0 16px">
+<div style="min-height: 52px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #DDE3E6"><span>{{ mobile }}</span><button type="button" class="link" style="margin-left: auto; height: 44px; border: 0; background: transparent; color: #43700A; font-weight: 600; padding: 0 0 0 12px">Call</button></div><div style="min-height: 52px; display: flex; align-items: center; gap: 12px"><span style="color: #56626B">{{ usedText }}</span></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="display: flex; flex-direction: column"><span style="font-size: 14px; color: #56626B">Due</span><strong style="font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -0.5px">{{ due }}</strong></div>
+<div style="display: flex; flex-direction: column"><span style="font-size: 14px; color: #56626B">Paid</span><strong style="font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -0.5px">{{ paid }}</strong></div>
+<div style="display: flex; flex-direction: column"><span style="font-size: 14px; color: #56626B">Left</span><strong style="font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -0.5px">{{ left }}</strong></div>
+</div>
+<sc-if value="{{ hasPays }}" hint-placeholder-val="{{ false }}">
+<div style="border-radius: 16px; background: #FFFFFF; padding: 0 16px">
+<sc-for list="{{ pays }}" as="p" hint-placeholder-count="1">
+<div style="min-height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 16px"><span>{{ p.text }}</span><span style="font-weight: 600">{{ p.amt }}</span></div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ hasRef }}" hint-placeholder-val="{{ false }}">
+<div style="border-radius: 16px; background: {{ refBoxBg }}; padding: 14px 16px; display: flex; align-items: center; gap: 14px"><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px">GCash reference</span><strong style="font-size: 20px; line-height: 26px; font-weight: 600">{{ ref }}</strong><span style="font-size: 15px">{{ sent }}</span></div><button type="button" class="press" onClick="{{ openReceipt }}" style="flex: none; border: 0; border-radius: 10px; background: transparent; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; color: #2F5206; font-size: 14px; font-weight: 600"><svg width="50" height="65" viewBox="0 0 40 52" aria-hidden="true" style="flex: none; display: block"><rect x="1" y="1" width="38" height="50" rx="5" fill="#FFFFFF" stroke="#BAC5CB" stroke-width="1.5"></rect><path d="M9 13h22M9 21h15M9 29h22M9 37h11" stroke="#A9B6BD" stroke-width="3" stroke-linecap="round"></path></svg><span>Receipt</span></button></div>
+</sc-if>
+<sc-if value="{{ late }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<span>{{ lateText }}</span>
+<button type="button" class="press" onClick="{{ restore }}" disabled="{{ noRestore }}" style="min-height: 52px; border: 0; border-radius: 15px; background: {{ restoreBg }}; color: {{ restoreFg }}; font-weight: 600; padding: 0 16px">Restore booking</button>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px"><button type="button" class="press" onClick="{{ refunded }}" style="min-height: 48px; border: 0; border-radius: 14px; background: #E1EEC2; color: #2F5206; font-weight: 600; padding: 0 16px">Refunded</button><button type="button" class="press" onClick="{{ notReceived }}" style="min-height: 48px; border: 0; border-radius: 14px; background: #FFFFFF; color: #0B1822; font-weight: 600; padding: 0 16px">Not received</button></div>
+</div>
+</sc-if>
+<sc-if value="{{ toCheck }}" hint-placeholder-val="{{ false }}">
+<button type="button" class="press" onClick="{{ startConfirm }}" style="min-height: 52px; border: 0; border-radius: 15px; background: #A5D324; color: #0B1822; font-weight: 600; padding: 0 16px">Confirm payment</button>
+</sc-if>
+<sc-if value="{{ canPay }}" hint-placeholder-val="{{ false }}">
+<button type="button" class="press" onClick="{{ startPay }}" style="min-height: 52px; border: 0; border-radius: 14px; background: #E1EEC2; color: #2F5206; font-weight: 600; padding: 0 16px">Add a payment</button>
+</sc-if>
+<sc-if value="{{ isLive }}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px"><button type="button" class="press" onClick="{{ edit }}" style="min-height: 48px; border: 0; border-radius: 14px; background: #FFFFFF; color: #0B1822; font-weight: 600; padding: 0 16px">Edit booking</button><button type="button" class="press" onClick="{{ askCancel }}" style="min-height: 48px; border: 0; border-radius: 14px; background: #FFFFFF; color: #C40D2B; font-weight: 600; padding: 0 16px">Cancel booking</button></div>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ isClosure }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 3px; min-width: 0">
+<h2 style="margin: 0; font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -0.6px">Closed</h2>
+<span style="font-size: 16px; color: #56626B">{{ when }}</span><span style="font-size: 16px; color: #56626B">{{ whenDay }}</span>
+</div>
+<div style="flex: none; display: flex; align-items: center; gap: 10px"><button type="button" class="press" onClick="{{ shut }}" aria-label="Close" style="width: 44px; height: 44px; border: 0; border-radius: 22px; background: #E0E5E8; display: grid; place-items: center; padding: 0"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#2B3A45" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"></path></svg></button></div>
+</div>
+<div style="border-radius: 16px; background: #FFFFFF; padding: 0 16px">
+<div style="min-height: 52px; display: flex; align-items: center; gap: 12px"><span style="flex: 0 0 92px">Reason</span><span>{{ reason }}</span></div>
+</div>
+<span style="color: #56626B">Customers see these hours as taken.</span>
+<button type="button" class="press" onClick="{{ reopen }}" style="min-height: 52px; border: 0; border-radius: 15px; background: #A5D324; color: #0B1822; font-weight: 600; padding: 0 16px">Reopen these hours</button>
+</div>
+</sc-if>
+<sc-if value="{{ isPay }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 3px; min-width: 0">
+<h2 style="margin: 0; font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -0.6px">{{ payTitle }}</h2>
+<span style="font-size: 16px; color: #56626B">{{ name }}, {{ when }}</span>
+</div>
+<div style="flex: none; display: flex; align-items: center; gap: 10px"><button type="button" class="press" onClick="{{ shut }}" aria-label="Close" style="width: 44px; height: 44px; border: 0; border-radius: 22px; background: #E0E5E8; display: grid; place-items: center; padding: 0"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#2B3A45" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"></path></svg></button></div>
+</div>
+<sc-if value="{{ showKinds }}" hint-placeholder-val="{{ false }}">
+<div role="group" aria-label="Payment or refund" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 14px; background: #E0E5E8">
+<sc-for list="{{ payKinds }}" as="o" hint-placeholder-count="2">
+<button type="button" onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="height: 42px; border: 0; border-radius: 11px; background: {{ o.bg }}; box-shadow: {{ o.shadow }}; color: {{ o.fg }}; font-size: 16px; font-weight: {{ o.weight }}; padding: 0 4px">{{ o.label }}</button>
+</sc-for>
+</div>
+</sc-if>
+<div style="border-radius: 16px; background: #FFFFFF; padding: 0 16px">
+<div style="min-height: 52px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #DDE3E6"><label for="p-amt" style="flex: 0 0 92px">Amount</label><input id="p-amt" type="text" inputmode="numeric" autocomplete="off" value="{{ payAmt }}" onChange="{{ setAmt }}" placeholder="0" style="flex: 1; min-width: 0; height: 50px; border: 0; background: transparent; padding: 0 4px"></div><div style="min-height: 52px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #DDE3E6"><label for="p-method" style="flex: 0 0 92px">Method</label><select id="p-method" value="{{ payMethod }}" onChange="{{ setMethod }}" style="flex: 1; min-width: 0; height: 50px; border: 0; background: transparent; padding: 0"><sc-for list="{{ methodList }}" as="o" hint-placeholder-count="3">
+<option value="{{ o.t }}">{{ o.t }}</option>
+</sc-for></select></div><div style="min-height: 52px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #DDE3E6"><label for="p-pref" style="flex: 0 0 92px">Reference</label><input id="p-pref" type="text" autocomplete="off" value="{{ payRef }}" onChange="{{ setPayRef }}" placeholder="Optional" style="flex: 1; min-width: 0; height: 50px; border: 0; background: transparent; padding: 0 4px"></div><div style="min-height: 52px; display: flex; align-items: center; gap: 12px"><span style="flex: 0 0 92px">Received</span><span style="padding: 0 4px">Today, Dec 26</span></div>
+</div>
+<span style="padding: 0 4px; color: #56626B">{{ payLeft }}</span>
+<button type="button" class="press" onClick="{{ savePay }}" disabled="{{ noPay }}" style="min-height: 52px; border: 0; border-radius: 15px; background: {{ payBg }}; color: {{ payFg }}; font-weight: 600; padding: 0 16px">{{ payLabel }}</button>
+<button type="button" class="press" onClick="{{ backToDetails }}" style="min-height: 48px; border: 0; border-radius: 14px; background: #FFFFFF; color: #0B1822; font-weight: 600; padding: 0 16px">Back</button>
+</div>
+</sc-if>
+<sc-if value="{{ isReceipt }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 3px; min-width: 0">
+<h2 style="margin: 0; font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -0.6px">Receipt</h2>
+<span style="font-size: 16px; color: #56626B">{{ name }}, {{ due }}</span>
+</div>
+<div style="flex: none; display: flex; align-items: center; gap: 10px"><button type="button" class="press" onClick="{{ shut }}" aria-label="Close" style="width: 44px; height: 44px; border: 0; border-radius: 22px; background: #E0E5E8; display: grid; place-items: center; padding: 0"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#2B3A45" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"></path></svg></button></div>
+</div>
+<div role="img" aria-label="Sample receipt, reference {{ refSpaced }}" style="align-self: center; width: 230px; box-sizing: border-box; border-radius: 16px; border: 1px solid #BAC5CB; background: #FFFFFF; padding: 24px 20px 28px; display: flex; flex-direction: column; align-items: center; gap: 16px"><span style="font-size: 14px; color: #56626B">Sample receipt</span><svg width="150" height="62" viewBox="0 0 150 62" aria-hidden="true"><path d="M22 8h106M40 28h70M30 50h90" stroke="#C3CDD2" stroke-width="8" stroke-linecap="round"></path></svg><strong style="font-size: 26px; line-height: 32px; font-weight: 700">{{ due }}</strong><svg width="190" height="60" viewBox="0 0 190 60" aria-hidden="true"><path d="M5 8h60M125 8h60M5 30h44M141 30h44M5 52h70M115 52h70" stroke="#C3CDD2" stroke-width="7" stroke-linecap="round"></path></svg><span style="font-size: 16px; font-weight: 600">Ref {{ refSpaced }}</span></div>
+<span>Screenshots can be edited. Find this payment in GCash before you confirm it.</span>
+<button type="button" class="press" onClick="{{ backToDetails }}" style="min-height: 52px; border: 0; border-radius: 15px; background: #A5D324; color: #0B1822; font-weight: 600; padding: 0 16px">Back to booking</button>
+</div>
+</sc-if>
+<sc-if value="{{ isCancel }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 3px; min-width: 0">
+<h2 style="margin: 0; font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -0.6px">Cancel this booking?</h2>
+<span style="font-size: 16px; color: #56626B">{{ name }}, {{ when }}</span>
+</div>
+<div style="flex: none; display: flex; align-items: center; gap: 10px"><button type="button" class="press" onClick="{{ shut }}" aria-label="Close" style="width: 44px; height: 44px; border: 0; border-radius: 22px; background: #E0E5E8; display: grid; place-items: center; padding: 0"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#2B3A45" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"></path></svg></button></div>
+</div>
+<span>{{ cancelText }}</span>
+<button type="button" class="press" onClick="{{ backToDetails }}" style="min-height: 52px; border: 0; border-radius: 15px; background: #A5D324; color: #0B1822; font-weight: 600; padding: 0 16px">Keep booking</button>
+<button type="button" class="press" onClick="{{ cancelIt }}" style="min-height: 52px; border: 0; border-radius: 14px; background: #FFFFFF; color: #C40D2B; font-weight: 600; padding: 0 16px">Cancel booking</button>
+</div>
+</sc-if>
+<sc-if value="{{ isForm }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 3px; min-width: 0">
+<h2 style="margin: 0; font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -0.6px">{{ formTitle }}</h2>
+
+</div>
+<div style="flex: none; display: flex; align-items: center; gap: 10px"><button type="button" class="press" onClick="{{ shut }}" aria-label="Close" style="width: 44px; height: 44px; border: 0; border-radius: 22px; background: #E0E5E8; display: grid; place-items: center; padding: 0"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#2B3A45" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"></path></svg></button></div>
+</div>
+<sc-if value="{{ showSwitch }}" hint-placeholder-val="{{ false }}">
+<div role="group" aria-label="What to add" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 14px; background: #E0E5E8">
+<sc-for list="{{ kinds }}" as="o" hint-placeholder-count="2">
+<button type="button" onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="height: 42px; border: 0; border-radius: 11px; background: {{ o.bg }}; box-shadow: {{ o.shadow }}; color: {{ o.fg }}; font-size: 16px; font-weight: {{ o.weight }}; padding: 0 4px">{{ o.label }}</button>
+</sc-for>
+</div>
+</sc-if>
+<div role="group" aria-label="Court" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 14px; background: #E0E5E8">
+<sc-for list="{{ fCourts }}" as="o" hint-placeholder-count="2">
+<button type="button" onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="height: 42px; border: 0; border-radius: 11px; background: {{ o.bg }}; box-shadow: {{ o.shadow }}; color: {{ o.fg }}; font-size: 16px; font-weight: {{ o.weight }}; padding: 0 4px">{{ o.label }}</button>
+</sc-for>
+</div>
+<div style="border-radius: 16px; background: #FFFFFF; padding: 0 16px">
+<div style="min-height: 52px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #DDE3E6"><label for="p-day" style="flex: 0 0 92px">Date</label><select id="p-day" value="{{ fDay }}" onChange="{{ setFDay }}" style="flex: 1; min-width: 0; height: 50px; border: 0; background: transparent; padding: 0"><sc-for list="{{ fDays }}" as="o" hint-placeholder-count="3">
+<option value="{{ o.v }}">{{ o.t }}</option>
+</sc-for></select></div><div style="min-height: 52px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #DDE3E6"><label for="p-start" style="flex: 0 0 92px">Start</label><select id="p-start" value="{{ fStart }}" onChange="{{ setStart }}" style="flex: 1; min-width: 0; height: 50px; border: 0; background: transparent; padding: 0"><sc-for list="{{ starts }}" as="o" hint-placeholder-count="3">
+<option value="{{ o.v }}">{{ o.t }}</option>
+</sc-for></select></div><div style="min-height: 52px; display: flex; align-items: center; gap: 12px"><label for="p-end" style="flex: 0 0 92px">End</label><select id="p-end" value="{{ fEnd }}" onChange="{{ setEnd }}" style="flex: 1; min-width: 0; height: 50px; border: 0; background: transparent; padding: 0"><sc-for list="{{ ends }}" as="o" hint-placeholder-count="3">
+<option value="{{ o.v }}">{{ o.t }}</option>
+</sc-for></select></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 9px"><div style="border-radius: 16px; background: #FFFFFF; padding: 0 16px">
+<div style="min-height: 52px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #DDE3E6"><label for="p-name" style="flex: 0 0 92px">Name</label><input id="p-name" type="text" autocomplete="off" value="{{ fName }}" onChange="{{ setName }}" placeholder="Customer name" style="flex: 1; min-width: 0; height: 50px; border: 0; background: transparent; padding: 0 4px"></div><div style="min-height: 52px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #DDE3E6"><label for="p-mobile" style="flex: 0 0 92px">Mobile</label><input id="p-mobile" type="tel" autocomplete="off" value="{{ fMobile }}" onChange="{{ setMobile }}" placeholder="0917 000 0000" style="flex: 1; min-width: 0; height: 50px; border: 0; background: transparent; padding: 0 4px"></div><div style="min-height: 52px; display: flex; align-items: center; gap: 12px"><label for="p-notes" style="flex: 0 0 92px">Notes</label><input id="p-notes" type="text" autocomplete="off" value="{{ fNotes }}" onChange="{{ setNotes }}" placeholder="Optional" style="flex: 1; min-width: 0; height: 50px; border: 0; background: transparent; padding: 0 4px"></div>
+</div>
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 4px"><span aria-hidden="true" style="display: flex; gap: 5px"><sc-for list="{{ balls }}" as="x" hint-placeholder-count="3">
+<span style="width: 13px; height: 13px; border-radius: 7px; background: {{ x.bg }}"></span>
+</sc-for></span><span style="font-size: 15px; font-weight: 500; color: {{ limitFg }}">{{ limitText }}</span></div></div>
+<sc-if value="{{ problem }}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="border-radius: 14px; background: #FBE1E5; color: #8D0A20; padding: 12px 16px; display: flex; flex-direction: column; gap: 2px"><strong style="font-weight: 600">{{ pTitle }}</strong><span style="font-size: 15px; line-height: 21px; white-space: pre-line">{{ pText }}</span></div>
+</sc-if>
+<div role="group" aria-label="Status" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 14px; background: #E0E5E8">
+<sc-for list="{{ statuses }}" as="o" hint-placeholder-count="3">
+<button type="button" onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="height: 42px; border: 0; border-radius: 11px; background: {{ o.bg }}; box-shadow: {{ o.shadow }}; color: {{ o.fg }}; font-size: 16px; font-weight: {{ o.weight }}; padding: 0 4px">{{ o.label }}</button>
+</sc-for>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 4px"><div style="display: flex; flex-direction: column; align-items: flex-start"><span style="font-size: 15px; color: #56626B">{{ fParts }}</span><button type="button" class="link" onClick="{{ toggleSpecial }}" style="height: 36px; border: 0; background: transparent; color: #43700A; font-size: 15px; font-weight: 600; padding: 0">{{ specialLabel }}</button></div><strong style="font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -0.6px">{{ fDue }}</strong></div>
+<sc-if value="{{ special }}" hint-placeholder-val="{{ false }}">
+<div style="border-radius: 16px; background: #FFFFFF; padding: 0 16px">
+<div style="min-height: 52px; display: flex; align-items: center; gap: 12px"><label for="p-price" style="flex: 0 0 92px">Price</label><input id="p-price" type="text" inputmode="numeric" autocomplete="off" value="{{ fPrice }}" onChange="{{ setPrice }}" placeholder="" style="flex: 1; min-width: 0; height: 50px; border: 0; background: transparent; padding: 0 4px"></div>
+</div>
+</sc-if>
+<sc-if value="{{ adding }}" hint-placeholder-val="{{ false }}">
+<div style="border-radius: 16px; background: #FFFFFF; padding: 0 16px">
+<div style="min-height: 52px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #DDE3E6"><label for="p-pay" style="flex: 0 0 92px">Paid now</label><input id="p-pay" type="text" inputmode="numeric" autocomplete="off" value="{{ fAmt }}" onChange="{{ setFAmt }}" placeholder="" style="flex: 1; min-width: 0; height: 50px; border: 0; background: transparent; padding: 0 4px"></div><div style="min-height: 52px; display: flex; align-items: center; gap: 12px"><label for="p-paym" style="flex: 0 0 92px">Method</label><select id="p-paym" value="{{ fMethod }}" onChange="{{ setFMethod }}" style="flex: 1; min-width: 0; height: 50px; border: 0; background: transparent; padding: 0"><sc-for list="{{ methodList }}" as="o" hint-placeholder-count="3">
+<option value="{{ o.t }}">{{ o.t }}</option>
+</sc-for></select></div>
+</div>
+</sc-if>
+<sc-if value="{{ notAdding }}" hint-placeholder-val="{{ false }}">
+<button type="button" class="press" onClick="{{ startAdd }}" style="min-height: 48px; border: 0; border-radius: 14px; background: #E1EEC2; color: #2F5206; font-weight: 600; padding: 0 16px">Add a payment</button>
+</sc-if>
+<button type="button" class="press" onClick="{{ save }}" disabled="{{ noSave }}" style="min-height: 52px; border: 0; border-radius: 15px; background: {{ saveBg }}; color: {{ saveFg }}; font-weight: 600; padding: 0 16px">{{ saveText }}</button>
+</div>
+</sc-if>
+<sc-if value="{{ isClose }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 3px; min-width: 0">
+<h2 style="margin: 0; font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -0.6px">Close hours</h2>
+<span style="font-size: 16px; color: #56626B">Customers see these hours as taken.</span>
+</div>
+<div style="flex: none; display: flex; align-items: center; gap: 10px"><button type="button" class="press" onClick="{{ shut }}" aria-label="Close" style="width: 44px; height: 44px; border: 0; border-radius: 22px; background: #E0E5E8; display: grid; place-items: center; padding: 0"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#2B3A45" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"></path></svg></button></div>
+</div>
+<sc-if value="{{ showSwitch }}" hint-placeholder-val="{{ false }}">
+<div role="group" aria-label="What to add" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 14px; background: #E0E5E8">
+<sc-for list="{{ kinds }}" as="o" hint-placeholder-count="2">
+<button type="button" onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="height: 42px; border: 0; border-radius: 11px; background: {{ o.bg }}; box-shadow: {{ o.shadow }}; color: {{ o.fg }}; font-size: 16px; font-weight: {{ o.weight }}; padding: 0 4px">{{ o.label }}</button>
+</sc-for>
+</div>
+</sc-if>
+<div role="group" aria-label="Court" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 14px; background: #E0E5E8">
+<sc-for list="{{ cCourts }}" as="o" hint-placeholder-count="3">
+<button type="button" onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="height: 42px; border: 0; border-radius: 11px; background: {{ o.bg }}; box-shadow: {{ o.shadow }}; color: {{ o.fg }}; font-size: 16px; font-weight: {{ o.weight }}; padding: 0 4px">{{ o.label }}</button>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 4px"><div style="width: 100%"><div style="border-radius: 16px; background: #FFFFFF; padding: 0 16px">
+<div style="min-height: 52px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #DDE3E6"><label for="p-cday" style="flex: 0 0 92px">Date</label><select id="p-cday" value="{{ fDay }}" onChange="{{ setFDay }}" style="flex: 1; min-width: 0; height: 50px; border: 0; background: transparent; padding: 0"><sc-for list="{{ fDays }}" as="o" hint-placeholder-count="3">
+<option value="{{ o.v }}">{{ o.t }}</option>
+</sc-for></select></div><div style="min-height: 52px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #DDE3E6"><label for="p-cstart" style="flex: 0 0 92px">Start</label><select id="p-cstart" value="{{ fStart }}" onChange="{{ setStart }}" style="flex: 1; min-width: 0; height: 50px; border: 0; background: transparent; padding: 0"><sc-for list="{{ starts }}" as="o" hint-placeholder-count="3">
+<option value="{{ o.v }}">{{ o.t }}</option>
+</sc-for></select></div><div style="min-height: 52px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #DDE3E6"><label for="p-cend" style="flex: 0 0 92px">End</label><select id="p-cend" value="{{ fEnd }}" onChange="{{ setEnd }}" style="flex: 1; min-width: 0; height: 50px; border: 0; background: transparent; padding: 0"><sc-for list="{{ ends }}" as="o" hint-placeholder-count="3">
+<option value="{{ o.v }}">{{ o.t }}</option>
+</sc-for></select></div><div style="min-height: 52px; display: flex; align-items: center; gap: 12px"><label for="p-reason" style="flex: 0 0 92px">Reason</label><input id="p-reason" type="text" autocomplete="off" value="{{ fReason }}" onChange="{{ setReason }}" placeholder="Rain, repairs, holiday" style="flex: 1; min-width: 0; height: 50px; border: 0; background: transparent; padding: 0 4px"></div>
+</div></div><button type="button" class="link" onClick="{{ wholeDay }}" style="height: 44px; border: 0; background: transparent; color: #43700A; font-weight: 600; padding: 0 4px">Use the whole day</button></div>
+<sc-if value="{{ problem }}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="border-radius: 14px; background: #FBE1E5; color: #8D0A20; padding: 12px 16px; display: flex; flex-direction: column; gap: 2px"><strong style="font-weight: 600">{{ pTitle }}</strong><span style="font-size: 15px; line-height: 21px; white-space: pre-line">{{ pText }}</span></div>
+</sc-if>
+<button type="button" class="press" onClick="{{ saveClose }}" disabled="{{ noClose }}" style="min-height: 52px; border: 0; border-radius: 15px; background: {{ closeBg }}; color: {{ closeFg }}; font-weight: 600; padding: 0 16px">Close these hours</button>
+</div>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+<div role="status" class="toast" style="position: absolute; left: 20px; right: 20px; bottom: 92px; background: #0B1822; color: #FFFFFF; border-radius: 16px; padding: 14px 20px; font-weight: 500; box-shadow: 0 12px 28px -10px rgba(11,24,34,0.6); display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="flex: none; width: 10px; height: 10px; border-radius: 5px; background: #A5D324"></span>{{ toast }}</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"step":{"editor":null,"default":"schedule"},"h":{"editor":null,"default":"844"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.phone = true;
+const step = (props && props.step) || 'schedule';
+const P = (amt, method, when) => ({ amt: amt, method: method, when: when });
+const B = (id, day, c, s, e, name, m, status, pays, more) => ({ id: id, day: day, c: c, s: s, e: e, name: name, m: m, status: status, due: this.price(s, e), pays: pays || [], notes: '', ...more });
+const list = [
+B(1, 0, 1, 9, 12, 'Ana Reyes', '0917 555 0101', 'Confirmed', [P(1200, 'GCash', 'Dec 24')]),
+B(2, 0, 2, 11, 14, 'Bea Mendoza', '0917 555 0118', 'Confirmed', [P(1200, 'GCash', 'Dec 23')]),
+B(3, 0, 1, 13, 15, 'Marco Santos', '0918 555 0127', 'Confirmed', [P(400, 'GCash', 'Dec 25')]),
+B(4, 0, 1, 15, 18, 'Liza Cruz', '0919 555 0133', 'Pending', [], { check: true, ref: '4012334588712', sent: 'today at 11:20 AM' }),
+B(5, 0, 1, 18, 21, 'Paolo Garcia', '0920 555 0149', 'Confirmed', [P(1500, 'Cash', 'Dec 26')]),
+B(6, 1, 1, 9, 11, 'Nico Ramos', '0917 555 0201', 'Confirmed', [P(800, 'GCash', 'Dec 26')]),
+B(7, 1, 2, 9, 12, 'Ivy Flores', '0917 555 0202', 'Confirmed', [P(500, 'GCash', 'Dec 26')]),
+B(8, 1, 2, 13, 15, 'Gina Lopez', '0917 555 0203', 'Cancelled'),
+B(9, 1, 1, 15, 18, 'Tess Aquino', '0917 555 0204', 'Pending', [], { check: true, ref: '5023118274406', sent: 'today at 10:05 AM' }),
+B(10, 1, 2, 17, 19, 'Carlo Diaz', '0917 555 0205', 'Confirmed', [P(900, 'Cash', 'Dec 26')]),
+B(11, 1, 1, 18, 20, 'Joel Navarro', '0917 555 0206', 'Pending', [], { until: '1:05 PM' }),
+B(12, 2, 1, 18, 21, 'Grace Lim', '0917 555 0207', 'Confirmed', [P(1500, 'Bank transfer', 'Dec 26')]),
+B(13, 2, 2, 19, 21, 'Omar Reyes', '0917 555 0208', 'Confirmed'),
+B(14, 2, 1, 15, 17, 'Rey Domingo', '0917 555 0209', 'Expired', [], { check: true, ref: '6031447720915', sent: 'today at 9:48 AM' }),
+B(15, 3, 1, 17, 20, 'Jun Salazar', '0917 555 0210', 'Confirmed'),
+B(16, 4, 1, 9, 12, 'Mia Torres', '0917 555 0211', 'Confirmed', [P(1200, 'GCash', 'Dec 25')]),
+B(17, 4, 1, 16, 19, 'Leo Bautista', '0917 555 0212', 'Confirmed'),
+B(18, 4, 2, 16, 18, 'Kim Uy', '0917 555 0213', 'Confirmed'),
+B(19, 5, 1, 14, 17, 'Noel Perez', '0917 555 0214', 'Confirmed')
+];
+const st = {
+view: ['bookings', 'summary', 'settings', 'signin'].includes(step) ? step : 'schedule', day: 0, sel: 0, mode: '', list: list, nextId: 20,
+q: '', chip: 'All', from: '2026-12-26', to: '2027-01-09', toast: '', form: {}, pay: {}, err: '',
+set: { max: '3', day: '400', night: '500', nightAt: '18', open: '9', close: '21', ahead: '14', c1: 'Court 1', c2: 'Court 2', gname: '', gnum: '', hold: '2', address: '', map: '', phone: '' },
+online: false, methods: { GCash: true, Cash: true, 'Bank transfer': true, Other: true }
+};
+if (step === 'booking') Object.assign(st, { sel: 4, mode: 'details' });
+if (step === 'receipt') Object.assign(st, { sel: 4, mode: 'receipt' });
+if (step === 'confirm') Object.assign(st, { sel: 4, mode: 'pay', pay: { kind: 'in', amt: '1200', method: 'GCash', ref: '4012334588712' } });
+if (step === 'late') Object.assign(st, { day: 2, sel: 14, mode: 'details' });
+if (step === 'add') Object.assign(st, { mode: 'form', form: this.blank(0, 2, 15, { e: 17, name: 'Ana Reyes', m: '0917 555 0101' }) });
+if (step === 'close') Object.assign(st, { mode: 'close', form: this.blank(0, 0, 13, { e: 17, reason: 'Rain' }) });
+this.state = st;
+}
+componentWillUnmount() { clearTimeout(this.toastTimer); }
+blank(day, c, s, more) { return { id: 0, day: day, c: c, s: s, e: s + 1, name: '', m: '', status: 'Pending', notes: '', reason: '', special: false, price: '', adding: false, amt: '', method: 'GCash', ...more }; }
+price(s, e) { let t = 0; for (let i = s; i < e; i++) t += i >= 18 ? 500 : 400; return t; }
+h(n) { return ((n + 11) % 12 + 1) + (n % 24 < 12 ? '\u00a0AM' : '\u00a0PM'); }
+range(s, e) { return this.h(s) + ' to ' + this.h(e); }
+peso(n) { return (n < 0 ? '-' : '') + '\u20b1' + Math.abs(n).toLocaleString('en-US'); }
+date(i) { return new Date(2026, 11, 26 + i); }
+long(i) { return this.date(i).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }); }
+short(i) { return this.date(i).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); }
+iso(i) { const d = this.date(i); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+on(b) { return b.status !== 'Cancelled' && b.status !== 'Expired'; }
+paid(b) { return b.pays.reduce((t, p) => t + p.amt, 0); }
+left(b) { return b.kind || !this.on(b) ? 0 : Math.max(0, b.due - this.paid(b)); }
+digits(m) { return String(m).replace(/\D/g, '').slice(-10); }
+say(text, more) {
+this.setState({ toast: text, ...more });
+clearTimeout(this.toastTimer);
+this.toastTimer = setTimeout(() => this.setState({ toast: '' }), 3500);
+}
+change(id, fn) { return this.state.list.map((b) => b.id === id ? { ...b, ...fn(b) } : b); }
+clash(day, courts, s, e, id) { return this.clashes(day, courts, s, e, id)[0]; }
+clashes(day, courts, s, e, id) { return this.state.list.filter((b) => b.id !== id && b.day === day && courts.includes(b.c) && this.on(b) && b.s < e && b.e > s); }
+used(day, m, id) { return this.state.list.filter((b) => !b.kind && b.id !== id && b.day === day && this.on(b) && this.digits(b.m) === this.digits(m) && this.digits(m).length === 10); }
+look(b) {
+if (b.kind) return { bg: 'repeating-linear-gradient(135deg, #DDE3E6 0 7px, #E9EDEF 7px 14px)', fg: '#0B1822', line: 'none', note: b.reason };
+if (b.check) return { bg: '#A5D324', fg: '#0B1822', line: 'none', note: 'Payment to check' };
+const paid = this.paid(b), left = this.left(b);
+if (left === 0) return { bg: '#0B1822', fg: '#FFFFFF', line: 'none', note: 'Paid' };
+if (paid > 0) return { bg: '#C9E0E4', fg: '#0B1822', line: 'none', note: this.peso(left) + ' left' };
+return { bg: '#FFFFFF', fg: '#0B1822', line: 'inset 0 0 0 1.5px #8A979F', note: b.until ? 'Held until ' + b.until : this.peso(left) + ' to collect' };
+}
+seg(on, off) { return { on: on, off: !!off, bg: on ? '#FFFFFF' : 'transparent', fg: off ? '#56626B' : '#0B1822', weight: on ? 600 : 500, shadow: on ? '0 1px 3px rgba(11,24,34,0.18)' : 'none' }; }
+renderVals() {
+const s = this.state, all = s.list, H = 24;
+const go = (view) => () => this.setState({ view: view, sel: 0, mode: '', err: '' });
+const close = () => this.setState({ sel: 0, mode: '' });
+const setF = (more) => this.setState((p) => ({ form: { ...p.form, ...more } }));
+const today = all.filter((b) => b.day === s.day);
+const live = today.filter((b) => !b.kind && this.on(b));
+const sumBy = (a, f) => a.reduce((t, b) => t + f(b), 0);
+const closedH = (a) => sumBy(a.filter((b) => b.kind && this.on(b)), (b) => b.e - b.s);
+const hrs = (a) => sumBy(a, (b) => b.e - b.s);
+const pick = (b) => () => this.setState({ view: 'schedule', day: b.day, sel: b.id, mode: 'details' });
+const add = (c, n) => () => this.setState({ sel: 0, mode: 'form', form: this.blank(s.day, c, n) });
+const hours = [], open = [];
+for (let n = 9; n < 21; n++) {
+hours.push({ row: n - 7, t: this.h(n) });
+[1, 2].forEach((c) => { if (!today.some((b) => this.on(b) && b.c === c && b.s <= n && b.e > n)) open.push({ row: n - 7, col: c + 1, aria: 'Add booking, Court ' + c + ', ' + this.h(n), pick: add(c, n) }); });
+}
+const blocks = today.filter((b) => this.on(b)).map((b) => { const l = this.look(b), one = b.e - b.s === 1; return { ...l, row: (b.s - 7) + ' / span ' + (b.e - b.s), col: b.c + 1, name: b.kind ? 'Closed' : b.name, dir: one ? 'row' : 'column', align: one ? 'center' : 'flex-start', between: one ? 'space-between' : 'flex-start', ring: s.sel === b.id ? '0 0 0 3px #F2F4F5, 0 0 0 6px #43700A' : l.line, pick: pick(b) }; });
+const checks = all.filter((b) => b.check);
+const todo = today.filter((b) => b.check || this.left(b) > 0).sort((a, b) => a.s - b.s).map((b) => ({ name: b.name, note: this.h(b.s) + (b.check ? ', payment to check' : ', to collect'), amt: this.peso(this.left(b) || b.due), dot: b.check ? '#A5D324' : '#C9E0E4', pick: pick(b) }));
+
+const b = all.find((x) => x.id === s.sel) || { pays: [], s: 9, e: 10, c: 1, day: s.day, m: '', due: 0, status: '', name: '' };
+const late = b.status === 'Expired' && !!b.check, toCheck = b.status === 'Pending' && !!b.check;
+const blocker = late ? this.clash(b.day, [b.c], b.s, b.e, b.id) : null;
+const mine = sumBy(this.used(b.day, b.m, 0), (x) => x.e - x.s);
+const chipOf = (x) => x.check ? { label: x.status === 'Expired' ? 'Paid late' : 'To check', bg: '#A5D324', fg: '#0B1822' } : { label: x.status, bg: x.status === 'Pending' ? '#C9E0E4' : '#EDF0F2', fg: x.status === 'Pending' ? '#0B1822' : '#3B4852' };
+const chip = chipOf(b);
+const stamp = (amt, method) => ({ amt: amt, method: method, when: 'Dec 26' });
+const pay = s.pay, amt = Number(pay.amt || 0), refund = pay.kind === 'out';
+const setP = (more) => this.setState((p) => ({ pay: { ...p.pay, ...more } }));
+const first = b.name.split(' ')[0];
+
+const f = s.form, courtsPicked = f.c === 0 ? [1, 2] : [f.c];
+const clash = s.mode === 'form' || s.mode === 'close' ? this.clash(f.day, courtsPicked, f.s, f.e, f.id) : null;
+const others = s.mode === 'form' ? this.used(f.day, f.m || '', f.id) : [];
+const had = hrs(others), total = had + Math.max(0, f.e - f.s), max = Number(s.set.max) || 3;
+let pTitle = '', pText = '';
+if (f.e <= f.s) { pTitle = 'End must be after start'; pText = 'Pick a later end time.'; }
+else if (s.mode === 'form' && clash) { pTitle = 'Court ' + clash.c + (clash.kind ? ' is closed' : ' is already booked'); pText = clash.kind ? clash.reason + ', ' + this.range(clash.s, clash.e) + '.' : clash.name + ' has it from ' + this.range(clash.s, clash.e) + '.'; }
+else if (s.mode === 'close' && this.clashes(f.day, courtsPicked, f.s, f.e, 0).length > 1) { const all3 = this.clashes(f.day, courtsPicked, f.s, f.e, 0).sort((a, z) => a.s - z.s); pTitle = all3.length + ' bookings are in the way'; pText = all3.map((x) => x.name + ', Court ' + x.c + ', ' + this.range(x.s, x.e)).join('\n') + '\nMove, shorten or cancel them first.'; }
+else if (s.mode === 'close' && clash) { pTitle = clash.kind ? 'Court ' + clash.c + ' is already closed' : clash.name + ' is booked then'; pText = clash.kind ? clash.reason + ', ' + this.range(clash.s, clash.e) + '.' : 'Court ' + clash.c + ', ' + this.range(clash.s, clash.e) + '. Move, shorten or cancel it first.'; }
+else if (s.mode === 'form' && total > max) { pTitle = 'Over the ' + max + '-hour limit'; pText = had ? others[0].name + ' already has ' + had + ' hours this day: Court ' + others[0].c + ', ' + this.range(others[0].s, others[0].e) + '.' : 'One customer can book up to ' + max + ' hours a day.'; }
+const bad = pTitle !== '';
+const okForm = !bad && String(f.name || '').trim() !== '' && this.digits(f.m || '').length === 10;
+const okClose = !bad && String(f.reason || '').trim() !== '';
+let dayN = 0, nightN = 0;
+for (let i = f.s; i < f.e; i++) { if (i >= 18) nightN++; else dayN++; }
+const part = (n, r) => n + (n === 1 ? ' hour' : ' hours') + ' at \u20b1' + r;
+const auto = f.e > f.s ? this.price(f.s, f.e) : 0, due = f.special && f.price !== '' ? Number(f.price) || 0 : auto;
+const opt = (a, z) => Array.from({ length: z - a + 1 }, (_, i) => ({ v: a + i, t: this.h(a + i) }));
+const saveBooking = () => {
+const pays = f.adding && Number(f.amt) ? [stamp(Number(f.amt), f.method)] : [];
+const row = { day: f.day, c: f.c, s: f.s, e: f.e, name: f.name.trim(), m: f.m, status: f.status, due: due, notes: f.notes };
+const id = f.id || s.nextId;
+const next = f.id ? this.change(f.id, (x) => ({ ...row, pays: x.pays.concat(pays), check: f.status === 'Pending' ? x.check : false })) : all.concat([{ id: id, ...row, pays: pays }]);
+this.say(f.id ? 'Booking updated' : 'Booking saved', { list: next, nextId: s.nextId + 1, view: 'schedule', day: f.day, sel: id, mode: 'details' });
+};
+const saveClose = () => {
+const rows = courtsPicked.map((c, i) => ({ id: s.nextId + i, kind: 'closed', day: f.day, c: c, s: f.s, e: f.e, name: 'Closed', m: '', status: 'Closed', due: 0, pays: [], reason: f.reason.trim() }));
+this.say('Hours closed', { list: all.concat(rows), nextId: s.nextId + 2, day: f.day, sel: 0, mode: '' });
+};
+
+const q = s.q.trim().toLowerCase(), qd = q.replace(/\D/g, '');
+const found = all.filter((x) => !x.kind && this.iso(x.day) >= s.from && this.iso(x.day) <= s.to)
+.filter((x) => s.chip === 'All' || (s.chip === 'To check' && x.check) || (s.chip === 'Unpaid' && this.left(x) > 0) || (s.chip === 'Cancelled' && x.status === 'Cancelled'))
+.filter((x) => q === '' || x.name.toLowerCase().includes(q) || (qd.length >= 4 && /^[\d\s+]+$/.test(q) && this.digits(x.m).includes(qd.slice(-10))))
+.sort((a, z) => a.day - z.day || a.s - z.s || a.c - z.c);
+const rows = found.map((x) => { const c = chipOf(x), off = !this.on(x), left = this.left(x); return { date: this.short(x.day), court: 'Court ' + x.c, time: this.range(x.s, x.e), name: x.name, chip: c.label, chipBg: c.bg, chipFg: c.fg, due: this.peso(off ? 0 : x.due), paid: this.peso(this.paid(x)), bal: left ? this.peso(left) : off ? 'None' : 'Paid', balW: left ? 600 : 400, strike: x.status === 'Cancelled' ? 'line-through' : 'none', fg: off && !x.check ? '#56626B' : '#0B1822', right: x.check ? c.label : off ? x.status : left ? this.peso(left) + ' left' : 'Paid', rightBg: x.check ? '#A5D324' : 'transparent', rightFg: x.check || left ? '#0B1822' : '#56626B', rightW: x.check || left ? 600 : 400, rightPad: x.check ? '4px 10px' : '0', day: x.day, pick: pick(x) }; });
+const groups = [];
+rows.forEach((r) => { const g = groups[groups.length - 1]; if (g && g.day === r.day) g.items.push(r); else groups.push({ day: r.day, title: this.short(r.day), items: [r] }); });
+const act = found.filter((x) => this.on(x));
+
+const real = all.filter((x) => !x.kind), act2 = real.filter((x) => this.on(x) && x.day < 6), month = real.filter((x) => x.day < 6);
+const exp = sumBy(act2, (x) => x.due), col = sumBy(month, (x) => this.paid(x)), unp = sumBy(act2, (x) => this.left(x));
+const kept = sumBy(month.filter((x) => !this.on(x)), (x) => this.paid(x));
+const top = Math.max(...[0, 1, 2, 3, 4, 5].map((d) => sumBy(act2.filter((x) => x.day === d), (x) => x.due)), 1);
+const byDay = [0, 1, 2, 3, 4, 5].map((d) => { const a = act2.filter((x) => x.day === d), e = sumBy(a, (x) => x.due), u = sumBy(a, (x) => this.left(x)); return { date: this.short(d), hours: hrs(a) + ' h', open: (H - hrs(a) - closedH(all.filter((x) => x.day === d))) + ' h', exp: this.peso(e), col: this.peso(e - u), unp: this.peso(u), w1: Math.round((e - u) / top * 100) + '%', w2: Math.round(u / top * 100) + '%', go: () => this.setState({ view: 'schedule', day: d, sel: 0, mode: '' }) }; });
+const byCourt = [1, 2].map((c) => { const a = act2.filter((x) => x.c === c); return { name: 'Court ' + c, hours: hrs(a) + ' h', exp: this.peso(sumBy(a, (x) => x.due)), col: this.peso(sumBy(a, (x) => x.due - this.left(x))), unp: this.peso(sumBy(a, (x) => this.left(x))) }; });
+const byMethod = ['GCash', 'Cash', 'Bank transfer', 'Other'].map((m) => ({ name: m, n: sumBy(month, (x) => sumBy(x.pays.filter((p) => p.method === m), (p) => p.amt)) })).filter((m) => m.n).sort((a, z) => z.n - a.n).map((m) => ({ name: m.name, amt: this.peso(m.n) }));
+
+const setS = (k, v) => this.setState((p) => ({ set: { ...p.set, [k]: v }, err: '' }));
+const field = (k, label, more) => ({ label: label, id: 's-' + k, value: s.set[k], change: (e) => setS(k, e.target.value), isText: !(more && more.options), isSelect: !!(more && more.options), options: [], hint: 'To follow', mode: 'text', ...more });
+const clock = (a, z) => opt(a, z).map((o) => ({ v: String(o.v), t: o.t }));
+const settings = [
+{ title: 'Daily limit', hint: 'Keeps clubs from taking the courts for open play. Counts both courts.', fields: [field('max', 'Most hours per customer', { mode: 'numeric' })] },
+{ title: 'Rates', hint: 'New rates apply to new bookings only.', fields: [field('day', 'Day rate, per hour', { mode: 'numeric' }), field('night', 'Night rate, per hour', { mode: 'numeric' }), field('nightAt', 'Night rate starts', { options: clock(12, 21) })] },
+{ title: 'Opening hours', hint: 'Bookings already made stay as they are.', fields: [field('open', 'Opens', { options: clock(5, 12) }), field('close', 'Closes', { options: clock(8, 24) }), field('ahead', 'Days shown to customers', { mode: 'numeric' })] },
+{ title: 'Court names', hint: '', fields: [field('c1', 'First court'), field('c2', 'Second court')] },
+{ title: 'Find us', hint: 'Shown to customers. Anything empty stays hidden.', fields: [field('address', 'Address'), field('map', 'Map link'), field('phone', 'Contact number', { mode: 'tel' })] },
+{ title: 'GCash', hint: 'Customers pay to this account. Unpaid slots open again after the hold.', fields: [field('gname', 'GCash name'), field('gnum', 'GCash number', { mode: 'tel' }), field('hold', 'Hold unpaid slots for', { options: [1, 2, 3, 4].map((n) => ({ v: String(n), t: n + (n === 1 ? ' hour' : ' hours') })) })] }
+];
+const sw = (on) => ({ on: on, bg: on ? '#4F8310' : '#C3CDD2', x: on ? '20px' : '0px' });
+const has = s.mode !== '';
+const nav = (v) => { const on = s.view === v; return { on: on ? 'page' : 'false', bg: on ? '#D6DDE1' : 'transparent', fg: on ? '#0B1822' : '#3B4852', tab: on ? '#43700A' : '#56626B', w: on ? 600 : 500, go: go(v) }; };
+return {
+rootH: (this.props.h || '844') + 'px',
+addNewFromList: () => this.setState({ view: 'schedule', sel: 0, mode: 'form', form: this.blank(s.day, 1, 9) }), noop: () => {},
+isApp: s.view !== 'signin', isSignin: s.view === 'signin', signIn: go('schedule'), signOut: go('signin'),
+isSchedule: s.view === 'schedule', isBookings: s.view === 'bookings', isSummary: s.view === 'summary', isSettings: s.view === 'settings',
+n1: nav('schedule'), n2: nav('bookings'), n3: nav('summary'), n4: nav('settings'),
+count: checks.length, hasCount: checks.length > 0, countLabel: 'Bookings, ' + checks.length + ' payments to check',
+dayTitle: this.long(s.day), dayShort: (s.day === 0 ? 'Today, ' : '') + this.short(s.day), noPrev: s.day === 0,
+prev: () => this.setState({ day: Math.max(0, s.day - 1), sel: 0, mode: '' }), next: () => this.setState({ day: Math.min(14, s.day + 1), sel: 0, mode: '' }), toToday: () => this.setState({ day: 0, sel: 0, mode: '' }),
+statHours: hrs(live) + ' of ' + (H - closedH(today)), statPaid: this.peso(sumBy(today, (x) => this.paid(x))), statLeft: this.peso(sumBy(live, (x) => this.left(x))),
+hours: hours, open: open, blocks: blocks,
+todo: todo, hasTodo: todo.length > 0, noTodo: todo.length === 0, checksToday: today.filter((x) => x.check && this.on(x)).map((x) => ({ text: x.name + ', ' + this.peso(x.due), pick: pick(x) })),
+addNew: () => this.setState({ sel: 0, mode: 'form', form: this.blank(s.day, 1, 9) }), closeNew: () => this.setState({ sel: 0, mode: 'close', form: this.blank(s.day, 1, 9, { reason: '' }) }),
+panelOpen: has, panelIdle: !has, shut: close,
+isDetails: s.mode === 'details' && !b.kind, isClosure: s.mode === 'details' && !!b.kind, isPay: s.mode === 'pay', isReceipt: s.mode === 'receipt', openReceipt: () => this.setState({ mode: 'receipt' }), refSpaced: String(b.ref || '').replace(/^(\d{4})(\d{3})(\d+)$/, '$1 $2 $3'), isCancel: s.mode === 'cancel', isForm: s.mode === 'form', isClose: s.mode === 'close',
+name: b.name, first: first, when: 'Court ' + b.c + ', ' + this.range(b.s, b.e), whenDay: this.long(b.day), mobile: b.m, usedText: mine + ' of ' + max + ' hours used this day',
+chip: chip.label, chipBg: chip.bg, chipFg: chip.fg, due: this.peso(b.due), paid: this.peso(this.paid(b)), left: this.peso(late ? b.due : this.left(b)),
+pays: b.pays.map((p) => ({ text: (p.amt < 0 ? 'Refund, ' : '') + p.method + ', ' + p.when, amt: this.peso(p.amt) })), hasPays: b.pays.length > 0,
+hasRef: !!b.ref, ref: b.ref, sent: b.check ? 'Sent ' + b.sent + '. Check GCash first.' : 'Checked in GCash.', refBoxBg: b.check ? '#E1EEC2' : '#EDF0F2',
+toCheck: toCheck, late: late, lateText: blocker ? 'Paid after the hold ran out, and ' + (blocker.kind ? 'the court is closed' : blocker.name + ' has the slot') + ' now.' : 'Paid after the hold ran out. The slot is still open, so you can give it back.', noRestore: !!blocker, restoreBg: blocker ? '#DDE2E5' : '#A5D324', restoreFg: blocker ? '#56626B' : '#0B1822',
+canPay: !toCheck && !late && this.on(b), isLive: this.on(b),
+reason: b.reason, reopen: () => this.say('Hours reopened', { list: all.filter((x) => x.id !== b.id), sel: 0, mode: '' }),
+startConfirm: () => this.setState({ mode: 'pay', pay: { kind: 'in', amt: String(this.left(b)), method: 'GCash', ref: b.ref || '' } }),
+startPay: () => this.setState({ mode: 'pay', pay: { kind: 'in', amt: this.left(b) ? String(this.left(b)) : '', method: 'Cash', ref: '' } }),
+payTitle: toCheck ? 'Confirm payment' : 'Add a payment', payKinds: [['in', 'Payment'], ['out', 'Refund']].map((k) => ({ ...this.seg(pay.kind === k[0]), label: k[1], pick: () => setP({ kind: k[0] }) })), showKinds: s.mode === 'pay' && !toCheck,
+payAmt: pay.amt || '', setAmt: (e) => setP({ amt: e.target.value.replace(/\D/g, '') }), payMethod: pay.method || 'GCash', setMethod: (e) => setP({ method: e.target.value }), payRef: pay.ref || '', setPayRef: (e) => setP({ ref: e.target.value }),
+payLeft: refund ? '' : amt >= this.left(b) ? 'Paid in full.' : this.peso(this.left(b) - amt) + ' will still be owed.',
+payLabel: toCheck ? 'Confirm ' + this.peso(amt) : refund ? 'Record refund of ' + this.peso(amt) : 'Save ' + this.peso(amt), noPay: amt <= 0, payBg: amt > 0 ? '#A5D324' : '#DDE2E5', payFg: amt > 0 ? '#0B1822' : '#56626B',
+savePay: () => this.say(toCheck ? b.name + ' is confirmed' : refund ? 'Refund recorded' : 'Payment saved', { mode: 'details', list: this.change(b.id, (x) => ({ pays: x.pays.concat([stamp(refund ? -amt : amt, pay.method)]), status: toCheck ? 'Confirmed' : x.status, check: toCheck ? false : x.check })) }),
+backToDetails: () => this.setState({ mode: 'details' }),
+restore: () => this.say(b.name + ' has the slot back', { list: this.change(b.id, (x) => ({ status: 'Confirmed', check: false, pays: [stamp(x.due, 'GCash')] })) }),
+refunded: () => this.say('Payment and refund recorded', { mode: '', sel: 0, list: this.change(b.id, (x) => ({ check: false, pays: [stamp(x.due, 'GCash'), stamp(-x.due, 'GCash')] })) }),
+notReceived: () => this.say('Closed with no payment', { mode: '', sel: 0, list: this.change(b.id, () => ({ check: false })) }),
+askCancel: () => this.setState({ mode: 'cancel' }), cancelText: this.paid(b) > 0 ? this.peso(this.paid(b)) + ' is already paid. Record a refund if you return it.' : 'The slot opens for other customers right away.',
+cancelIt: () => this.say('Booking cancelled', { mode: '', sel: 0, list: this.change(b.id, () => ({ status: 'Cancelled', check: false })) }),
+edit: () => this.setState({ mode: 'form', form: this.blank(b.day, b.c, b.s, { id: b.id, e: b.e, name: b.name, m: b.m, status: b.status, notes: b.notes, special: b.due !== this.price(b.s, b.e), price: b.due !== this.price(b.s, b.e) ? String(b.due) : '' }) }),
+
+formTitle: f.id ? 'Edit booking' : 'New booking', showSwitch: this.phone && !f.id && (s.mode === 'form' || s.mode === 'close'),
+kinds: [['form', 'Booking'], ['close', 'Close hours']].map((k) => ({ ...this.seg(s.mode === k[0]), label: k[1], pick: () => this.setState({ mode: k[0], form: { ...f, c: f.c || 1 } }) })),
+fCourts: [1, 2].map((c) => ({ ...this.seg(f.c === c), label: s.set['c' + c], pick: () => setF({ c: c }) })), cCourts: [1, 2, 0].map((c) => ({ ...this.seg(f.c === c), label: c ? s.set['c' + c] : 'Both', pick: () => setF({ c: c }) })),
+fDay: f.day, fDays: Array.from({ length: 15 }, (_, i) => ({ v: i, t: this.short(i) })), setFDay: (e) => setF({ day: Number(e.target.value) }),
+fStart: f.s, fEnd: f.e, starts: opt(9, 20), ends: opt(10, 21), setStart: (e) => { const v = Number(e.target.value); setF({ s: v, e: Math.max(f.e, v + 1) }); }, setEnd: (e) => setF({ e: Number(e.target.value) }), wholeDay: () => setF({ s: 9, e: 21 }),
+fName: f.name || '', setName: (e) => setF({ name: e.target.value }), fMobile: f.m || '', setMobile: (e) => setF({ m: e.target.value }), fNotes: f.notes || '', setNotes: (e) => setF({ notes: e.target.value }), fReason: f.reason || '', setReason: (e) => setF({ reason: e.target.value }),
+balls: [1, 2, 3].slice(0, Math.min(3, max)).map((n) => ({ bg: total > max ? '#C40D2B' : n <= total ? '#A5D324' : '#DDE2E5' })), limitText: total > max ? total + ' hours this day, limit is ' + max : total + ' of ' + max + ' hours this day', limitFg: total > max ? '#C40D2B' : '#56626B',
+problem: bad, pTitle: pTitle, pText: pText,
+fDue: this.peso(due), fParts: f.special ? 'Special price' : [dayN ? part(dayN, 400) : '', nightN ? part(nightN, 500) : ''].filter(Boolean).join(', '), special: !!f.special, specialLabel: f.special ? 'Use the normal price' : 'Set a special price', toggleSpecial: () => setF({ special: !f.special, price: f.special ? '' : String(auto) }), fPrice: f.price || '', setPrice: (e) => setF({ price: e.target.value.replace(/\D/g, '') }),
+adding: !!f.adding, notAdding: !f.adding, startAdd: () => setF({ adding: true, amt: String(due) }), fAmt: f.amt || '', setFAmt: (e) => setF({ amt: e.target.value.replace(/\D/g, '') }), fMethod: f.method, setFMethod: (e) => setF({ method: e.target.value }),
+fStatus: f.status, statuses: ['Pending', 'Confirmed', 'No-show'].map((x) => ({ ...this.seg(f.status === x), label: x, pick: () => setF({ status: x }) })),
+save: saveBooking, noSave: !okForm, saveText: bad ? 'Fix the booking to save' : 'Save booking', saveBg: okForm ? '#A5D324' : '#DDE2E5', saveFg: okForm ? '#0B1822' : '#56626B',
+saveClose: saveClose, noClose: !okClose, closeBg: okClose ? '#A5D324' : '#DDE2E5', closeFg: okClose ? '#0B1822' : '#56626B',
+methodList: Object.keys(s.methods).filter((m) => s.methods[m]).map((m) => ({ t: m })),
+
+q: s.q, setQ: (e) => this.setState({ q: e.target.value }), from: s.from, to: s.to, setFrom: (e) => this.setState({ from: e.target.value }), setTo: (e) => this.setState({ to: e.target.value }),
+chips: ['All', 'To check', 'Unpaid', 'Cancelled'].map((c) => ({ on: s.chip === c, label: c + (c === 'To check' && checks.length ? ' ' + checks.length : ''), bg: s.chip === c ? '#0B1822' : '#FFFFFF', fg: s.chip === c ? '#FFFFFF' : '#0B1822', pick: () => this.setState({ chip: c }) })),
+rows: rows, groups: groups, noRows: rows.length === 0, hasRows: rows.length > 0,
+tHours: hrs(act) + ' hours', tActive: act.length + ' active', tDue: this.peso(sumBy(act, (x) => x.due)), tPaid: this.peso(sumBy(found, (x) => this.paid(x))), tBal: this.peso(sumBy(act, (x) => this.left(x))),
+
+exp: this.peso(exp), col: this.peso(col), unp: this.peso(unp), colW: Math.round(col / Math.max(1, col + unp) * 100) + '%', mHours: hrs(act2) + ' of ' + (144 - closedH(all.filter((x) => x.day < 6))), kept: kept ? 'Includes ' + this.peso(kept) + ' from cancelled bookings' : '', byDay: byDay, byCourt: byCourt, byMethod: byMethod,
+
+settings: settings, online: sw(s.online), err: s.err, hasErr: s.err !== '',
+toggleOnline: () => s.online ? this.setState({ online: false }) : s.set.gname.trim() && s.set.gnum.trim() ? this.setState({ online: true, err: '' }) : this.setState({ err: 'Add the GCash name and number first.' }),
+methods: Object.keys(s.methods).map((m) => ({ ...sw(s.methods[m]), name: m, flip: () => this.setState({ methods: { ...s.methods, [m]: !s.methods[m] } }) })),
+saveSettings: () => Number(s.set.close) <= Number(s.set.open) ? this.setState({ err: 'Closing time must be after opening time.' }) : this.say('Settings saved', { err: '' }),
+toast: s.toast, hasToast: s.toast !== ''
+};
+}
+}
+</script>
+</body>
+</html>

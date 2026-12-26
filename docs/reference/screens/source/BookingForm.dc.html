@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New booking</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-direction: column; background: #EDF2F3; color: #10262E; font-family: 'Barlow', 'Segoe UI', system-ui, sans-serif; font-variant-numeric: tabular-nums">
+<header style="background: #0D4A5C; color: #FFFFFF; padding: 10px 8px">
+<div style="max-width: 640px; margin: 0 auto; display: flex; align-items: center; gap: 4px">
+<a href="AdminSchedulePhone.dc.html" aria-label="Back to schedule" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #FFFFFF"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 4.5L7 11l6.5 6.5"></path></svg></a>
+<h1 style="margin: 0; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 28px; line-height: 1.1; font-weight: 700">New booking</h1>
+</div>
+</header>
+
+<main style="flex: 1 0 auto; width: 100%; max-width: 640px; margin: 0 auto; box-sizing: border-box; padding: 18px 16px 24px; display: flex; flex-direction: column; gap: 18px">
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span id="court-label" style="font-size: 15px; font-weight: 600">Court</span>
+<div role="group" aria-labelledby="court-label" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ courts }}" as="c" hint-placeholder-count="2">
+<button type="button" onClick="{{ c.pick }}" aria-pressed="{{ c.on }}" style="height: 48px; border-radius: 8px; border: 2px solid #0D4A5C; background: {{ c.bg }}; color: {{ c.fg }}; font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer">{{ c.label }}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="date" style="font-size: 15px; font-weight: 600">Date</label>
+<input id="date" type="date" value="2026-12-26" style="height: 48px; box-sizing: border-box; width: 100%; border: 1px solid #8FA3AA; border-radius: 8px; background: #FFFFFF; color: #10262E; padding: 0 12px; font-family: inherit; font-size: 16px">
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="start" style="font-size: 15px; font-weight: 600">Start</label>
+<select id="start" value="{{ start }}" onChange="{{ setStart }}" style="height: 48px; width: 100%; border: 1px solid #8FA3AA; border-radius: 8px; background: #FFFFFF; color: #10262E; padding: 0 10px; font-family: inherit; font-size: 16px">
+<sc-for list="{{ starts }}" as="o" hint-placeholder-count="3"><option value="{{ o.v }}">{{ o.t }}</option></sc-for>
+</select>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="end" style="font-size: 15px; font-weight: 600">End</label>
+<select id="end" value="{{ end }}" onChange="{{ setEnd }}" style="height: 48px; width: 100%; border: 1px solid #8FA3AA; border-radius: 8px; background: #FFFFFF; color: #10262E; padding: 0 10px; font-family: inherit; font-size: 16px">
+<sc-for list="{{ ends }}" as="o" hint-placeholder-count="3"><option value="{{ o.v }}">{{ o.t }}</option></sc-for>
+</select>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="name" style="font-size: 15px; font-weight: 600">Customer name</label>
+<input id="name" type="text" value="{{ name }}" onChange="{{ setName }}" autocomplete="off" style="height: 48px; box-sizing: border-box; width: 100%; border: 1px solid #8FA3AA; border-radius: 8px; background: #FFFFFF; color: #10262E; padding: 0 12px; font-family: inherit; font-size: 16px">
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="mobile" style="font-size: 15px; font-weight: 600">Mobile number</label>
+<input id="mobile" type="tel" value="{{ mobile }}" onChange="{{ setMobile }}" autocomplete="off" style="height: 48px; box-sizing: border-box; width: 100%; border: 1px solid #8FA3AA; border-radius: 8px; background: #FFFFFF; color: #10262E; padding: 0 12px; font-family: inherit; font-size: 16px">
+<div style="display: flex; align-items: center; gap: 10px; padding-top: 4px">
+<div style="display: flex; gap: 5px" aria-hidden="true">
+<sc-for list="{{ balls }}" as="b" hint-placeholder-count="3"><span style="width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%; border: 2px solid {{ b.line }}; background: {{ b.bg }}"></span></sc-for>
+</div>
+<span style="font-size: 15px; font-weight: 600; color: {{ limitFg }}">{{ limitText }}</span>
+</div>
+</div>
+
+<sc-if value="{{ problem }}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="background: #FFE3D3; color: #6E2408; border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px">
+<strong style="font-size: 16px">{{ problemTitle }}</strong>
+<span style="font-size: 15px; line-height: 1.4; text-wrap: pretty">{{ problemText }}</span>
+</div>
+</sc-if>
+
+<div style="background: #FFFFFF; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 16px; font-weight: 700">Amount due</span>
+<span style="font-size: 14px; color: #41565E">{{ rateText }}</span>
+</div>
+<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 34px; line-height: 1; font-weight: 700">{{ due }}</span>
+</div>
+<button type="button" style="height: 46px; border: 2px solid #0D4A5C; border-radius: 8px; background: #FFFFFF; color: #0D4A5C; font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer">Add a payment</button>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="status" style="font-size: 15px; font-weight: 600">Status</label>
+<select id="status" style="height: 48px; width: 100%; border: 1px solid #8FA3AA; border-radius: 8px; background: #FFFFFF; color: #10262E; padding: 0 10px; font-family: inherit; font-size: 16px"><option>Pending</option><option>Confirmed</option><option>Cancelled</option><option>No-show</option></select>
+</div>
+
+<button type="button" onClick="{{ save }}" disabled="{{ problem }}" style="height: 54px; border: 0; border-radius: 10px; background: {{ saveBg }}; color: {{ saveFg }}; font-family: inherit; font-size: 17px; font-weight: 700; cursor: pointer">{{ saveText }}</button>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"demo":{"editor":null,"default":""},"$preview":{"width":390,"height":900}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+const limit = props && props.demo === 'limit';
+this.state = limit
+? { court: 2, start: 15, end: 17, name: 'Ana Reyes', mobile: '0917 555 0101', saved: false }
+: { court: 1, start: 12, end: 13, name: 'Rico Valdez', mobile: '0918 555 0142', saved: false };
+}
+h(n) { return ((n + 11) % 12 + 1) + (n < 12 ? '\u00a0AM' : '\u00a0PM'); }
+renderVals() {
+const s = this.state, MAX = 3;
+const booked = [
+{ c: 1, s: 9, e: 12, n: 'Ana Reyes', m: '9175550101' },
+{ c: 2, s: 11, e: 14, n: 'Bea Mendoza', m: '9175550118' },
+{ c: 1, s: 13, e: 15, n: 'Marco Santos', m: '9185550127' },
+{ c: 1, s: 15, e: 18, n: 'Liza Cruz', m: '9195550133' },
+{ c: 1, s: 18, e: 21, n: 'Paolo Garcia', m: '9205550149' }
+];
+const digits = s.mobile.replace(/\D/g, '').slice(-10);
+const mine = booked.filter((b) => b.m === digits);
+const used = mine.reduce((t, b) => t + b.e - b.s, 0);
+const want = Math.max(0, s.end - s.start);
+const clash = booked.find((b) => b.c === s.court && b.s < s.end && b.e > s.start);
+let title = '', text = '';
+if (s.end <= s.start) { title = 'End must be after start'; text = 'Pick a later end time.'; }
+else if (clash) { title = 'Court ' + s.court + ' is already booked'; text = clash.n + ' has it from ' + this.h(clash.s) + ' to ' + this.h(clash.e) + '.'; }
+else if (used + want > MAX) {
+title = 'Over the ' + MAX + '-hour limit';
+text = used ? mine[0].n + ' already has ' + used + ' hours this day: Court ' + mine[0].c + ', ' + this.h(mine[0].s) + ' to ' + this.h(mine[0].e) + '.' : 'One customer can book up to ' + MAX + ' hours a day.';
+}
+let due = 0, day = 0, night = 0;
+for (let i = s.start; i < s.end; i++) { if (i >= 18) night++; else day++; }
+due = day * 400 + night * 500;
+const parts = [];
+if (day) parts.push(day + (day === 1 ? ' hour' : ' hours') + ' at \u20b1400');
+if (night) parts.push(night + (night === 1 ? ' hour' : ' hours') + ' at \u20b1500');
+const total = used + want, over = total > MAX, bad = title !== '';
+const opt = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => ({ v: a + i, t: this.h(a + i) }));
+return {
+courts: [1, 2].map((n) => ({ label: 'Court ' + n, on: s.court === n, bg: s.court === n ? '#0D4A5C' : '#FFFFFF', fg: s.court === n ? '#FFFFFF' : '#0D4A5C', pick: () => this.setState({ court: n, saved: false }) })),
+start: s.start, end: s.end, name: s.name, mobile: s.mobile, starts: opt(9, 20), ends: opt(10, 21),
+setStart: (e) => { const v = Number(e.target.value); this.setState({ start: v, end: Math.max(s.end, v + 1), saved: false }); },
+setEnd: (e) => this.setState({ end: Number(e.target.value), saved: false }),
+setName: (e) => this.setState({ name: e.target.value, saved: false }),
+setMobile: (e) => this.setState({ mobile: e.target.value, saved: false }),
+balls: [1, 2, 3].map((n) => ({ bg: over ? '#C2410C' : n <= total ? '#D8F04B' : '#FFFFFF', line: over ? '#8A2C08' : '#10262E' })),
+limitText: over ? total + ' hours this day, limit is ' + MAX : total + ' of ' + MAX + ' hours used this day',
+limitFg: over ? '#8A2C08' : '#41565E',
+problem: bad, problemTitle: title, problemText: text,
+due: '\u20b1' + due.toLocaleString('en-US'), rateText: parts.join(', ') || 'No hours yet',
+save: () => this.setState({ saved: true }),
+saveText: bad ? 'Fix the booking to save' : s.saved ? 'Booking saved' : 'Save booking',
+saveBg: bad ? '#D3DCDF' : '#D8F04B', saveFg: bad ? '#41565E' : '#10262E'
+};
+}
+}
+</script>
+</body>
+</html>
