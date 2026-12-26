@@ -1,0 +1,93 @@
+-- Payments, and what staff see for each booking.
+
+-- One row per booking or closed slot. An overdue hold reads as expired before anything releases it.
+create view booking_list with (security_invoker = true) as
+  select b.id, b.kind, b.court_id, c.name as court_name, b.play_date, b.start_hour, b.end_hour,
+    b.customer_name, b.mobile, x.status, b.amount_due, b.is_special_price, b.source,
+    b.booking_code, b.hold_expires_at, b.gcash_reference, b.receipt_path,
+    b.reference_sent_at, b.reference_checked_at, b.notes, b.created_at, b.updated_at,
+    p.paid,
+    case when x.status in ('cancelled', 'expired') then 0
+         else greatest(b.amount_due - p.paid, 0) end as balance,
+    b.kind = 'booking' and b.reference_sent_at is not null and b.reference_checked_at is null
+      and x.status in ('pending', 'expired') as to_check
+  from bookings b
+  join courts c on c.id = b.court_id
+  cross join lateral (
+    select case when b.status = 'pending' and b.hold_expires_at <= now() then 'expired'
+                else b.status end as status) x
+  cross join lateral (
+    select coalesce(sum(amount), 0)::int as paid from payments where booking_id = b.id) p;
+revoke all on booking_list from anon, authenticated;
+grant select on booking_list to authenticated;
+
+create function add_payment(
+  p_request_id uuid, p_booking_id bigint, p_amount int, p_method text, p_reference text, p_received_on date
+) returns void
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+declare me uuid := require_staff();
+begin
+  perform 1 from bookings where id = p_booking_id and kind = 'booking' for update;
+  if not found then raise exception 'not_found'; end if;
+  if exists (select 1 from payments where request_id = p_request_id) then return; end if;
+  perform insert_payment(p_request_id, p_booking_id, p_amount, p_method, p_reference, p_received_on, me);
+end $$;
+
+-- Records the payment staff found in GCash and confirms the booking, together.
+create function confirm_payment(
+  p_request_id uuid, p_booking_id bigint, p_amount int, p_method text, p_reference text, p_received_on date
+) returns void
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+declare
+  me uuid := require_staff();
+  b bookings;
+begin
+  select * into b from bookings where id = p_booking_id and kind = 'booking' for update;
+  if not found then raise exception 'not_found'; end if;
+  if exists (select 1 from payments where request_id = p_request_id) then return; end if;
+  if b.status <> 'pending' or b.reference_sent_at is null or b.reference_checked_at is not null then
+    raise exception 'already_checked';
+  end if;
+  if coalesce(p_amount, 0) <= 0 then raise exception 'invalid_amount'; end if;
+  perform insert_payment(p_request_id, b.id, p_amount, p_method, p_reference, p_received_on, me);
+  update bookings set status = 'confirmed', reference_checked_at = now() where id = b.id;
+end $$;
+
+-- A receipt that came after the hold ran out: restore, refunded or not_received.
+create function settle_late_payment(
+  p_request_id uuid, p_booking_id bigint, p_outcome text, p_amount int, p_method text, p_received_on date
+) returns void
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+declare
+  me uuid := require_staff();
+  b bookings;
+  d date;
+begin
+  if p_outcome is null or p_outcome not in ('restore', 'refunded', 'not_received') then
+    raise exception 'invalid_outcome';
+  end if;
+  select play_date into d from bookings where id = p_booking_id and kind = 'booking';
+  if not found then raise exception 'not_found'; end if;
+  perform lock_days(d);
+  select * into b from bookings where id = p_booking_id for update;
+  if exists (select 1 from payments where request_id = p_request_id) then return; end if;
+  if b.status <> 'expired' or b.reference_sent_at is null or b.reference_checked_at is not null then
+    raise exception 'already_checked';
+  end if;
+
+  if p_outcome <> 'not_received' then
+    if coalesce(p_amount, 0) <= 0 then raise exception 'invalid_amount'; end if;
+    perform insert_payment(p_request_id, b.id, p_amount, p_method, b.gcash_reference, p_received_on, me);
+  end if;
+  if p_outcome = 'refunded' then
+    perform insert_payment(null, b.id, -p_amount, p_method, b.gcash_reference, p_received_on, me);
+  end if;
+  if p_outcome = 'restore' then perform release_expired_holds(b.play_date); end if;
+  update bookings set reference_checked_at = now(),
+      status = case when p_outcome = 'restore' then 'confirmed' else status end
+    where id = b.id;
+end $$;
+
+grant execute on function
+  add_payment(uuid, bigint, int, text, text, date), confirm_payment(uuid, bigint, int, text, text, date),
+  settle_late_payment(uuid, bigint, text, int, text, date) to authenticated;

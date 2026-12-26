@@ -1,0 +1,157 @@
+import { randomUUID } from 'node:crypto'
+import { describe, expect, test } from 'vitest'
+import { asRole, book, day, mobile, q, save, server, staff, why, type Q } from './support'
+
+/** Books 5 PM to 7 PM online and sends a reference. */
+async function sentBooking(): Promise<number> {
+  const { code } = await book()
+  await server('select submit_reference($1, $2, $3)', [code, '4012334588712', `${code}/receipt.jpg`])
+  return (await q('select id from bookings where booking_code = $1', [code]))[0].id
+}
+/** The same, but the hold had run out. */
+async function lateBooking(): Promise<number> {
+  const { code } = await book()
+  await q(`update bookings set hold_expires_at = now() - interval '1 minute' where booking_code = $1`, [code])
+  await server('select submit_reference($1, $2, $3)', [code, '4012334588712', `${code}/receipt.jpg`])
+  return (await q('select id from bookings where booking_code = $1', [code]))[0].id
+}
+const row = async (id: number) => (await q('select * from booking_list where id = $1', [id]))[0]
+const payments = (id: number) => q('select amount, method, reference_no from payments where booking_id = $1 order by id', [id])
+const confirm = (s: Q, id: number, o: { amount: number; requestId?: string }) =>
+  s('select confirm_payment($1, $2, $3, $4, $5, $6)', [o.requestId ?? randomUUID(), id, o.amount, 'GCash', '4012334588712', day(0)])
+const add = (s: Q, id: number, amount: number, method = 'Cash', requestId = randomUUID()) =>
+  s('select add_payment($1, $2, $3, $4, $5, $6)', [requestId, id, amount, method, null, day(0)])
+const settle = (s: Q, id: number, outcome: string, requestId = randomUUID()) =>
+  s('select settle_late_payment($1, $2, $3, $4, $5, $6)', [requestId, id, outcome, 900, 'GCash', day(0)])
+
+describe('confirming a payment', () => {
+  test('records the payment and confirms the booking together', async () => {
+    const s = await staff()
+    const id = await sentBooking()
+    expect(await row(id)).toMatchObject({ status: 'pending', to_check: true, balance: 900, court_name: 'Court 1' })
+    await confirm(s, id, { amount: 900 })
+    expect(await row(id)).toMatchObject({ status: 'confirmed', to_check: false, paid: 900, balance: 0 })
+  })
+  test('a double tap records one payment', async () => {
+    const s = await staff()
+    const id = await sentBooking()
+    const requestId = randomUUID()
+    await Promise.all([1, 2].map(() => confirm(s, id, { amount: 900, requestId })))
+    expect((await row(id)).paid).toBe(900)
+  })
+  test('two staff at once record one payment', async () => {
+    const [a, b] = [await staff(), await staff()]
+    const id = await sentBooking()
+    const r = await Promise.all([a, b].map((s) => why(confirm(s, id, { amount: 900 }))))
+    expect(r.sort()).toEqual(['already_checked', 'ok'])
+    expect((await row(id)).paid).toBe(900)
+  })
+  test('a part payment confirms with a balance', async () => {
+    const s = await staff()
+    const id = await sentBooking()
+    await confirm(s, id, { amount: 500 })
+    expect(await row(id)).toMatchObject({ status: 'confirmed', balance: 400 })
+  })
+  test('nothing or less than nothing is refused', async () => {
+    const s = await staff()
+    const id = await sentBooking()
+    expect(await why(confirm(s, id, { amount: 0 }))).toBe('invalid_amount')
+    expect(await why(confirm(s, id, { amount: -900 }))).toBe('invalid_amount')
+    expect((await row(id)).to_check).toBe(true)
+  })
+  test('a booking with no reference has nothing to confirm', async () => {
+    const s = await staff()
+    expect(await why(confirm(s, await save(s, { status: 'pending' }), { amount: 900 }))).toBe('already_checked')
+  })
+})
+
+describe('a late payment', () => {
+  test('is expired and waiting to be checked', async () =>
+    expect(await row(await lateBooking())).toMatchObject({ status: 'expired', to_check: true, balance: 0 }))
+  test('restore confirms and records it', async () => {
+    const s = await staff()
+    const id = await lateBooking()
+    await settle(s, id, 'restore')
+    expect(await row(id)).toMatchObject({ status: 'confirmed', to_check: false, paid: 900, balance: 0 })
+    expect(await payments(id)).toEqual([{ amount: 900, method: 'GCash', reference_no: '4012334588712' }])
+  })
+  test('restore on a slot taken since changes nothing', async () => {
+    const s = await staff()
+    const id = await lateBooking()
+    await save(s, { start: 17, end: 19, mobile: mobile(2) })
+    expect(await why(settle(s, id, 'restore'))).toBe('no_double_booking')
+    expect(await row(id)).toMatchObject({ status: 'expired', to_check: true, paid: 0 })
+  })
+  test('refunded keeps both sides of the money', async () => {
+    const s = await staff()
+    const id = await lateBooking()
+    await settle(s, id, 'refunded')
+    expect((await payments(id)).map((p) => p.amount)).toEqual([900, -900])
+    expect(await row(id)).toMatchObject({ status: 'expired', to_check: false, paid: 0 })
+  })
+  test('not received records nothing', async () => {
+    const s = await staff()
+    const id = await lateBooking()
+    await settle(s, id, 'not_received')
+    expect(await payments(id)).toEqual([])
+    expect(await row(id)).toMatchObject({ status: 'expired', to_check: false })
+  })
+  test('is settled once', async () => {
+    const s = await staff()
+    const id = await lateBooking()
+    const requestId = randomUUID()
+    await Promise.all([1, 2].map(() => settle(s, id, 'refunded', requestId)))
+    expect(await payments(id)).toHaveLength(2)
+    expect(await why(settle(s, id, 'restore'))).toBe('already_checked')
+  })
+  test('an unknown outcome is refused', async () =>
+    expect(await why(settle(await staff(), await lateBooking(), 'keep'))).toBe('invalid_outcome'))
+})
+
+describe('other payments', () => {
+  test('a deposit, the rest in cash, and a refund', async () => {
+    const s = await staff()
+    const id = await save(s)
+    await add(s, id, 200, 'GCash')
+    expect((await row(id)).balance).toBe(1000)
+    await add(s, id, 1000)
+    await add(s, id, -300)
+    expect(await row(id)).toMatchObject({ paid: 900, balance: 300 })
+  })
+  test('a double tap adds one', async () => {
+    const s = await staff()
+    const id = await save(s)
+    const requestId = randomUUID()
+    await Promise.all([1, 2].map(() => add(s, id, 200, 'Cash', requestId)))
+    expect((await row(id)).paid).toBe(200)
+  })
+  test('zero, an unknown method and an unknown booking are refused', async () => {
+    const s = await staff()
+    const id = await save(s)
+    expect(await why(add(s, id, 0))).toBe('invalid_amount')
+    expect(await why(add(s, id, 100, 'Barter'))).toBe('invalid_method')
+    expect(await why(add(s, 999, 100))).toBe('not_found')
+  })
+  test('closed hours take no payment', async () => {
+    const s = await staff()
+    await s('select close_hours($1, $2, 9, 10, $3)', [[1], day(1), 'Rain'])
+    const [c] = await q('select id from bookings')
+    expect(await why(add(s, c.id, 100))).toBe('not_found')
+  })
+})
+
+test('an overdue hold already reads as expired', async () => {
+  const { code } = await book()
+  await q(`update bookings set hold_expires_at = now() - interval '1 minute' where booking_code = $1`, [code])
+  expect((await q('select status, balance from booking_list'))[0]).toEqual({ status: 'expired', balance: 0 })
+})
+
+test('visitors and people who are not staff get nothing', async () => {
+  const id = await sentBooking()
+  const s = asRole('authenticated', randomUUID())
+  expect(await why(asRole('anon')('select * from booking_list'))).toMatch(/permission denied/)
+  expect(await s('select * from booking_list')).toEqual([])
+  expect(await why(confirm(s, id, { amount: 900 }))).toBe('not_staff')
+  expect(await why(add(s, id, 900))).toBe('not_staff')
+  expect(await why(settle(s, id, 'refunded'))).toBe('not_staff')
+})
