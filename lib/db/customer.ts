@@ -1,5 +1,5 @@
 import 'server-only'
-import { call } from './call'
+import { call, report } from './call'
 import { customerDb } from './clients'
 
 export type PublicInfo = {
@@ -20,8 +20,21 @@ export type OnlineBooking = {
 }
 
 export const publicInfo = () => call<PublicInfo>(customerDb(), 'public_info')
-export const takenHours = (from: string, to: string) =>
-  call<TakenHour[]>(customerDb(), 'taken_hours', { p_from: from, p_to: to })
+
+/** The database's web interface leaves out everything past this many rows, without saying so. */
+const MAX_ROWS = 1000
+export async function takenHours(from: string, to: string): Promise<TakenHour[]> {
+  const db = customerDb()
+  const all: TakenHour[] = []
+  for (;;) {
+    const { data, error } = await db.rpc('taken_hours', { p_from: from, p_to: to })
+      .order('play_date').order('court_id').order('hour').range(all.length, all.length + MAX_ROWS - 1)
+    if (error) throw report(error, 'taken_hours')
+    all.push(...data)
+    if (data.length < MAX_ROWS) return all
+  }
+}
+
 export const bookOnline = (b: OnlineBooking) =>
   call<{ code: string; amount: number; held_until: string }[]>(customerDb(), 'book_online', {
     p_request_id: b.requestId, p_court: b.court, p_date: b.day, p_start: b.start, p_end: b.end,
