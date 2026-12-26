@@ -32,5 +32,5 @@ test('deadlines name the day', () => {
   expect(formatDeadline('2026-12-28T01:00:00Z', new Date('2026-12-26T15:00:00Z'))).toBe('9:00 AM, Mon, Dec 28')
 })
 test('only real dates count as days', () => {
-  expect(['2026-12-26', '2026-02-30', '26/12/2026', '', undefined, ['2026-12-26']].map(isDay)).toEqual([true, false, false, false, false, false])
+  expect(['2026-12-26', '0002-12-26', '2026-02-30', '26/12/2026', '', undefined, ['2026-12-26']].map(isDay)).toEqual([true, false, false, false, false, false, false])
 })

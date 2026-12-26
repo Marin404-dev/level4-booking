@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { buttonClass, Chevron } from '@/components/ui'
 import { dayHref } from '@/lib/staff-links'
 import { addDays, formatDayLong, formatDayShort } from '@/lib/time'
+import { AddRound } from '../AddRound'
 
 const round = 'press grid size-11 flex-none place-items-center rounded-full bg-white'
 
@@ -14,11 +15,7 @@ export function DayHeader({ day, today }: { day: string; today: string }) {
       <div className="flex flex-col gap-[18px] lg:hidden">
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-[34px] leading-[41px] font-bold tracking-tight">Schedule</h1>
-          <Link href={add} aria-label="Add booking or close hours" className="press grid size-12 flex-none place-items-center rounded-full bg-ball">
-            <svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
-              <path d="M10 2v16M2 10h16" />
-            </svg>
-          </Link>
+          <AddRound href={add} />
         </div>
         <div className="flex items-center justify-between gap-2">
           {previous}

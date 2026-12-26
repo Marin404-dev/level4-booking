@@ -21,8 +21,9 @@ export const manilaHour = (now = new Date()) => Number(hour24.format(now))
 export const addDays = (day: string, n: number) =>
   new Date(asDate(day).getTime() + n * DAY_MS).toISOString().slice(0, 10)
 
+/** Years start at 1000: a year half typed, like 0002, isn't a day yet, and Postgres has no year 0. */
 export function isDay(value: unknown): value is string {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  if (typeof value !== 'string' || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value)) return false
   const date = asDate(value)
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
 }
