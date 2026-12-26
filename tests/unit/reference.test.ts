@@ -1,0 +1,9 @@
+import { expect, test } from 'vitest'
+import { referenceDigits } from '@/lib/reference'
+
+test('a reference is its digits, however it was typed', () => {
+  expect(['4012334588712', ' 4012 334 588712', 'Ref No. 4012 334 588712'].map(referenceDigits)).toEqual(Array(3).fill('4012334588712'))
+})
+test('short numbers and words are not references', () => {
+  expect(['', 'cash', 'paid 500', '1234567'].map(referenceDigits)).toEqual([null, null, null, null])
+})

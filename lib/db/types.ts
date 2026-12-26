@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "bookings": {
                   Row: {
-                    "amount_due": number,"booking_code": string,"court_id": number,"created_at": string,"created_by": string | null,"customer_name": string | null,"end_hour": number,"gcash_reference": string | null,"hold_expires_at": string | null,"id": number,"is_special_price": boolean,"kind": string,"mobile": string | null,"notes": string | null,"play_date": string,"receipt_path": string | null,"reference_checked_at": string | null,"reference_sent_at": string | null,"request_id": string | null,"source": string,"start_hour": number,"status": string,"updated_at": string,"is_overdue": boolean | null
+                    "amount_due": number,"booking_code": string,"court_id": number,"created_at": string,"created_by": string | null,"customer_name": string | null,"end_hour": number,"gcash_reference": string | null,"hold_expires_at": string | null,"id": number,"is_special_price": boolean,"kind": string,"mobile": string | null,"notes": string | null,"play_date": string,"receipt_path": string | null,"reference_checked_at": string | null,"reference_sent_at": string | null,"request_hash": string | null,"request_id": string | null,"source": string,"start_hour": number,"status": string,"updated_at": string,"is_overdue": boolean | null
                   }
                   ComputedFields: "is_overdue"
                   Insert: {
-                    "amount_due": number,"booking_code"?: string,"court_id": number,"created_at"?: string,"created_by"?: string | null,"customer_name"?: string | null,"end_hour": number,"gcash_reference"?: string | null,"hold_expires_at"?: string | null,"id"?: never,"is_special_price"?: boolean,"kind"?: string,"mobile"?: string | null,"notes"?: string | null,"play_date": string,"receipt_path"?: string | null,"reference_checked_at"?: string | null,"reference_sent_at"?: string | null,"request_id"?: string | null,"source"?: string,"start_hour": number,"status"?: string,"updated_at"?: string
+                    "amount_due": number,"booking_code"?: string,"court_id": number,"created_at"?: string,"created_by"?: string | null,"customer_name"?: string | null,"end_hour": number,"gcash_reference"?: string | null,"hold_expires_at"?: string | null,"id"?: never,"is_special_price"?: boolean,"kind"?: string,"mobile"?: string | null,"notes"?: string | null,"play_date": string,"receipt_path"?: string | null,"reference_checked_at"?: string | null,"reference_sent_at"?: string | null,"request_hash"?: string | null,"request_id"?: string | null,"source"?: string,"start_hour": number,"status"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "amount_due"?: number,"booking_code"?: string,"court_id"?: number,"created_at"?: string,"created_by"?: string | null,"customer_name"?: string | null,"end_hour"?: number,"gcash_reference"?: string | null,"hold_expires_at"?: string | null,"id"?: never,"is_special_price"?: boolean,"kind"?: string,"mobile"?: string | null,"notes"?: string | null,"play_date"?: string,"receipt_path"?: string | null,"reference_checked_at"?: string | null,"reference_sent_at"?: string | null,"request_id"?: string | null,"source"?: string,"start_hour"?: number,"status"?: string,"updated_at"?: string
+                    "amount_due"?: number,"booking_code"?: string,"court_id"?: number,"created_at"?: string,"created_by"?: string | null,"customer_name"?: string | null,"end_hour"?: number,"gcash_reference"?: string | null,"hold_expires_at"?: string | null,"id"?: never,"is_special_price"?: boolean,"kind"?: string,"mobile"?: string | null,"notes"?: string | null,"play_date"?: string,"receipt_path"?: string | null,"reference_checked_at"?: string | null,"reference_sent_at"?: string | null,"request_hash"?: string | null,"request_id"?: string | null,"source"?: string,"start_hour"?: number,"status"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -175,6 +175,9 @@ isOneToOne: false
 "is_overdue":
 { Args: { "b": Omit<Database["public"]['Tables']["bookings"]['Row'], Database["public"]['Tables']["bookings"]['ComputedFields']> }; Returns: boolean
                            },
+"is_saved_payment":
+{ Args: { "p_amount": number,"p_booking_id": number,"p_method": string,"p_received_on": string,"p_reference": string,"p_request_id": string }; Returns: boolean
+                           },
 "is_staff":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -192,6 +195,14 @@ isOneToOne: false
                            },
 "public_info":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"reference_digits":
+{ Args: { "p_reference": string }; Returns: string
+                           },
+"reference_uses":
+{ Args: { "p_booking_id": number,"p_reference": string,"p_request_id": string }; Returns: {
+              "booking_id": number,"court_name": string,"customer_name": string,"end_hour": number,"play_date": string,"start_hour": number
+            }[]
                            },
 "release_expired_holds":
 { Args: { "p_date": string }; Returns: undefined

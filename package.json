@@ -13,7 +13,8 @@
     "test:e2e": "playwright test",
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
-    "db:types": "supabase gen types typescript > lib/db/types.ts"
+    "db:types": "supabase gen types typescript > lib/db/types.ts",
+    "staff:add": "tsx scripts/add-local-staff.ts"
   },
   "dependencies": {
     "@marsidev/react-turnstile": "^1.7.0",
@@ -46,5 +47,6 @@
   },
   "engines": {
     "node": ">=24"
-  }
+  },
+  "type": "module"
 }

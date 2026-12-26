@@ -16,6 +16,7 @@ begin
   if not exists (select 1 from settings where p_method = any (payment_methods)) then
     raise exception 'invalid_method';
   end if;
+  if p_received_on > (now() at time zone 'Asia/Manila')::date then raise exception 'future_payment'; end if;
   insert into payments (request_id, booking_id, amount, method, reference_no, received_on, created_by)
     values (p_request_id, p_booking_id, p_amount, p_method, nullif(btrim(p_reference), ''),
             coalesce(p_received_on, (now() at time zone 'Asia/Manila')::date), p_by);
@@ -43,6 +44,8 @@ declare
   pay jsonb;
   customer text := clean_name(p_name);
   note text := clean_note(p_notes);
+  sent text := md5(jsonb_build_array(p_court, p_date, p_start, p_end, customer, p_mobile, p_status,
+                                     p_special_price, note, coalesce(p_payments, '[]'))::text);
 begin
   if p_status is null or p_status not in ('pending', 'confirmed', 'cancelled', 'expired', 'no_show') then
     raise exception 'invalid_status';
@@ -54,8 +57,12 @@ begin
   perform lock_days(old_date, p_date);
 
   if p_id is null and p_request_id is not null then
-    select id into saved_id from bookings where request_id = p_request_id;
-    if found then return saved_id; end if;
+    select * into b from bookings where request_id = p_request_id;
+    if found then
+      -- The answer to the first try was lost. Anything changed since then isn't saved, so say so.
+      if b.request_hash is distinct from sent then raise exception 'already_saved'; end if;
+      return b.id;
+    end if;
   end if;
   if p_id is not null then
     select * into b from bookings where id = p_id for update;
@@ -82,9 +89,9 @@ begin
 
   if p_id is null then
     insert into bookings (court_id, play_date, start_hour, end_hour, customer_name, mobile, status,
-                          amount_due, is_special_price, source, request_id, notes, created_by)
+                          amount_due, is_special_price, source, request_id, request_hash, notes, created_by)
       values (p_court, p_date, p_start, p_end, customer, p_mobile, p_status,
-              due, p_special_price is not null, 'staff', p_request_id, note, me)
+              due, p_special_price is not null, 'staff', p_request_id, sent, note, me)
       returning id into saved_id;
   else
     update bookings set

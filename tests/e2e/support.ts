@@ -1,0 +1,75 @@
+import { randomUUID } from 'node:crypto'
+import { existsSync } from 'node:fs'
+import { createClient } from '@supabase/supabase-js'
+import { test as base, expect, type BrowserContext, type Page } from '@playwright/test'
+import { q } from '../db/support' // refuses any database that isn't on this computer
+
+if (existsSync('.env.local')) process.loadEnvFile('.env.local')
+
+const email = `staff-${randomUUID()}@example.test`
+const password: string = randomUUID()
+let staffId: string | undefined
+let session: Awaited<ReturnType<BrowserContext['cookies']>> | undefined
+
+const admin = () =>
+  createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } }).auth.admin
+
+export async function createUser(o: { email: string; password: string }) {
+  const { data, error } = await admin().createUser({ ...o, email_confirm: true })
+  if (error) throw error
+  return data.user.id
+}
+
+/** Empties bookings and puts courts and settings back. Keeps the test staff account. */
+export async function resetData() {
+  await q('truncate bookings, payments restart identity cascade')
+  await q(`update courts set is_active = true, name = 'Court ' || id where true`)
+  await q('delete from settings where true')
+  await q(`insert into settings (online_booking_on, gcash_name, gcash_number) values (true, 'Test', '09170000000')`)
+  if (!staffId) {
+    await q('delete from auth.users where true')
+    staffId = await createUser({ email, password })
+    await q('insert into staff (user_id, name) values ($1, $2)', [staffId, 'Test Staff'])
+  }
+}
+
+export const credentials = { email, password }
+
+export async function fillSignIn(page: Page, o = credentials) {
+  await page.getByLabel('Email').fill(o.email)
+  await page.getByLabel('Password').fill(o.password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+}
+
+/** Signs in through the page once, then reuses that session. */
+export async function signIn(page: Page) {
+  if (session) return page.context().addCookies(session)
+  await page.goto('/staff/login')
+  await fillSignIn(page)
+  await expect(page).toHaveURL(/\/staff$/)
+  session = await page.context().cookies()
+}
+
+/** A test that starts signed in, with empty tables. */
+export const test = base.extend<{ staffPage: Page; emptied: void }>({
+  // A fixture, not beforeEach: a hook in this shared file would run only for the first test file.
+  emptied: [
+    async ({}, provide) => {
+      await resetData()
+      await provide()
+    },
+    { auto: true },
+  ],
+  staffPage: async ({ page }, provide) => {
+    await signIn(page)
+    await provide(page)
+  },
+})
+
+export const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 1024
+/** Nothing may stick out sideways, on the page or inside an open sheet. */
+export async function expectNoSideways(page: Page) {
+  const extra = () => [document.documentElement, ...document.querySelectorAll('[role=dialog]')].map((e) => e.scrollWidth - e.clientWidth)
+  expect(Math.max(...(await page.evaluate(extra)))).toBe(0)
+}
+export { expect, q }
