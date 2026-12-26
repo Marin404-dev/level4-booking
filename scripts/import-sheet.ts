@@ -9,7 +9,7 @@ import { createClient } from '@supabase/supabase-js'
 import type { PublicInfo } from '../lib/db/customer'
 import type { Database } from '../lib/db/types'
 import { manilaToday } from '../lib/time'
-import { dailyTotals, parseSheet, SHEET } from './parse-sheet'
+import { dailyTotals, parseSheet, SHEET, whyNotSaved } from './parse-sheet'
 
 class Stop extends Error {}
 function stop(message: string): never {
@@ -52,7 +52,7 @@ async function main() {
   const list = (title: string, lines: string[]) => lines.length && console.log(`\n${title} (${lines.length})\n${lines.map((l) => `  ${l}`).join('\n')}`)
   list('Problems to fix in the sheet first', problems)
   list('Worth knowing', notes)
-  list('Each day, without cancelled bookings', dailyTotals(rows, info))
+  if (rows.length) list('Totals, without cancelled bookings', dailyTotals(rows, info))
   console.log(`\n${rows.length} ${rows.length === 1 ? 'booking' : 'bookings'} read.`)
 
   if (problems.length) stop('Nothing saved. Fix the problems in the sheet, download it again and run this again.')
@@ -61,10 +61,7 @@ async function main() {
     console.log('Nothing saved yet. Add --save to save them.')
   } else {
     const saved = await db.rpc('import_bookings', { p_rows: rows })
-    if (saved.error) {
-      const { message, details } = saved.error
-      stop(message === 'already_imported' ? 'Nothing saved. The sheet was already imported.' : `Nothing saved. The database refused ${details ?? 'it'}: ${message}`)
-    }
+    if (saved.error) stop(whyNotSaved(saved.error))
     console.log(`Saved ${saved.data} bookings.`)
   }
 }

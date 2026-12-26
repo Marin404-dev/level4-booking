@@ -16,10 +16,11 @@ The app has two accounts behind it, both in the owner's name:
 
    ```sql
    insert into staff (user_id, name)
-   select id, 'Their name' from auth.users where email = 'them@example.com';
+   select id, 'Their name' from auth.users where email = lower('them@example.com')
+   returning name;
    ```
 
-   It should say that 1 row was added. If it says 0, the email doesn't match step 1.
+   It should show their name. If it shows no rows, the email doesn't match step 1.
 3. They sign in at `/staff` on the app's address.
 
 Without step 2 they can sign in but see nothing.
@@ -45,7 +46,9 @@ Supabase saves a copy every day and keeps the last 7. Restoring one **replaces e
 
 1. Tell staff to stop using the app, and note down today's bookings from the Schedule if it still opens.
 2. In Supabase, open [Database, Backups](https://supabase.com/dashboard/project/_/database/backups/scheduled), pick the last copy from before the problem, and restore it.
-3. Check the Schedule for today, then enter what is missing.
+3. Check the staff list in [Users](https://supabase.com/dashboard/project/_/auth/users), because someone removed since that copy is back. Remove them again.
+4. Check the GCash number and the rates in Settings, because they went back too.
+5. Check the Schedule for today, then enter what is missing.
 
 For one wrong booking, correct it in the app instead.
 
@@ -92,7 +95,7 @@ Try these on the live app. Use a made-up name and a day far ahead.
 - [ ] The public page shows those hours as Taken, without a name.
 - [ ] The owner has done all of this on a phone.
 
-Then clear the test bookings. This deletes **every** booking and payment and can't be undone, so run it only before the import, in the SQL Editor:
+Then clear the test bookings. This deletes **every** booking and payment and can't be undone, so run it only while the app holds nothing you need, in the SQL Editor:
 
 ```sql
 truncate payments, bookings restart identity;
@@ -102,19 +105,20 @@ truncate payments, bookings restart identity;
 
 Do this when nobody is adding bookings, such as after closing.
 
-1. In the Bookings tab, choose File, Download, Comma Separated Values. Save the file **outside** this project's folder, because it has customers' names.
-2. List what's in it. This saves nothing:
+1. In Google Sheets, change everyone's access to Viewer, except for whoever fixes the problems below. A booking added after the download would be lost.
+2. In the Bookings tab, choose File, Download, Comma Separated Values. Save the file **outside** this project's folder, because it has customers' names. Don't open it in Excel first: that can break letters like ñ.
+3. List what's in it. This saves nothing:
 
    ```powershell
    npm run import:sheet -- --env .env.live --file "C:\path\to\the file.csv"
    ```
-3. Fix each problem in the sheet, download it again, and repeat until there are none. The notes are only worth knowing.
-4. Compare each day's hours and amount with the sheet. December 26 must be 14 hours and ₱5,900.
-5. Save them. It saves every booking or none, and works only once:
+4. Fix each problem in the sheet, download it again, and repeat until there are none. Read the notes too: they don't stop the import, but they say what the app will fill in.
+5. Compare each day's hours and amounts with the sheet, and the payments at the end. December 26 must be 14 hours and ₱5,900.
+6. Save them. It saves every booking or none, and works only once:
 
    ```powershell
    npm run import:sheet -- --env .env.live --file "C:\path\to\the file.csv" --save --live
    ```
-6. Compare the month in Summary with the sheet.
-7. In Google Sheets, change everyone's access to Viewer, so that nobody keeps adding bookings there.
-8. Delete the downloaded file and `.env.live`.
+7. Before staff start using the app, compare the month in Summary with the sheet. If it doesn't match, and nobody has added anything in the app since the import, run the `truncate` above, fix the sheet and start again from step 2. Once staff have added bookings, never run it: correct single bookings in the app instead.
+8. Change whoever fixed the problems to Viewer too, so that nobody keeps adding bookings there.
+9. Delete the downloaded file and `.env.live`.

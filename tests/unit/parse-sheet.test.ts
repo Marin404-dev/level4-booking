@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { dailyTotals, parseSheet, SHEET, type Limits } from '@/scripts/parse-sheet'
+import { dailyTotals, parseSheet, SHEET, whyNotSaved, type Limits } from '@/scripts/parse-sheet'
 
 const limits: Limits = { today: '2026-12-27', open: 9, close: 21, maxHours: 3 }
 const HEAD = 'Date,Court,Start,End,Name,Mobile,Status,Amount due,Paid,Method,Reference,Date received,Notes'
@@ -57,7 +57,7 @@ describe('dates and hours', () => {
 describe('what stops the import', () => {
   test('overlapping rows give one problem naming both', () => {
     const at = (start: string, end: string, court = 'Court 1', status = 'Confirmed') => `12/26/2026,${court},${start},${end},Bea Mendoza,0917 555 0118,${status},,,,,,`
-    expect(parse(GOOD, at('11 AM', '1 PM')).problems).toEqual(['Rows 2 and 3: both have Court 1 on Dec 26, from 11 AM to 12 PM.'])
+    expect(parse(GOOD, at('11 AM', '1 PM')).problems).toEqual(['Rows 2 and 3: both have Court 1 on Dec 26, 2026, from 11 AM to 12 PM.'])
     expect(parse(GOOD, at('12 PM', '1 PM'), at('9 AM', '10 AM', 'Court 2'), at('9 AM', '10 AM', 'Court 1', 'Cancelled')).problems).toEqual([])
   })
   test.each([
@@ -102,8 +102,58 @@ test('totals for each day, leaving out what was cancelled', () => {
   const { rows } = parse(
     GOOD,
     '12/26/2026,Court 2,5 PM,7 PM,Bea Mendoza,0917 555 0118,Pending,,,,,,',
-    '12/27/2026,Court 2,5 PM,7 PM,Carlo Diaz,0917 555 0205,Cancelled,900,,,,,',
+    '12/27/2026,Court 2,5 PM,7 PM,Carlo Diaz,0917 555 0205,Cancelled,900,200,GCash,,,',
     '12/27/2026,Court 1,9 AM,10 AM,Nico Ramos,0917 555 0201,Confirmed,350,350,Cash,,,',
   )
-  expect(dailyTotals(rows, rates)).toEqual(['Dec 26: 5 hours, ₱2,100', 'Dec 27: 1 hour, ₱350'])
+  expect(dailyTotals(rows, rates)).toEqual([
+    'Dec 26, 2026: 5 hours, ₱2,100 due, ₱1,200 paid',
+    'Dec 27, 2026: 1 hour, ₱350 due, ₱350 paid',
+    'All payments, with those on cancelled bookings: ₱1,750',
+  ])
+})
+
+describe('found in review: nothing is misread or lost without a word', () => {
+  test('a day from before the sheet began has the wrong year', () => {
+    expect(parse(GOOD.replace('12/26/2026', '1/3/2026')).problems).toEqual(['Row 2: the date is before the sheet’s first day, Dec 26, 2026. Check the year.'])
+    expect(parse(GOOD.replace('12/26/2026', '12/28/2027')).notes).toContain('Row 2: more than 3 months ahead, on Dec 28, 2027. Check the year.')
+  })
+  test('an hour without AM or PM is a problem when it falls outside opening hours', () => {
+    const hours = (start: string, end: string) => parse(GOOD.replace('9:00 AM,12:00 PM', `${start},${end}`))
+    expect(hours('5:00', '7:00').problems).toEqual(['Row 2: the start time needs AM or PM.', 'Row 2: the end time needs AM or PM.'])
+    expect(hours('10:00', '1:00').problems).toEqual(['Row 2: the end time needs AM or PM.'])
+    expect(hours('10:00', '12:00').rows[0]).toMatchObject({ start: 10, end: 12 })
+    expect(hours('17:00', '19:00').rows[0]).toMatchObject({ start: 17, end: 19 })
+    expect(hours('8 AM', '10 AM')).toMatchObject({ problems: [], rows: [{ start: 8, end: 10 }] })
+  })
+  test.each([
+    ['an unreadable payment', ',,,,,,,,five hundred,GCash,40123345,,'],
+    ['a refund', ',,,,,,,,-200,GCash,40123345,,refund'],
+    ['an end time and an amount', ',,,12:00 PM,,,,1200,,,,,'],
+    ['a note', ',,,,,,,,,,,,ask Marco'],
+  ])('a row with only %s stops the import', (_, row) => {
+    const { rows, problems } = parse(GOOD, row)
+    expect(rows).toHaveLength(1)
+    expect(problems[0]).toMatch(/^Row 3: /)
+  })
+  test('a row waiting to be filled in is skipped, whatever its formulas show', () =>
+    expect(parse(GOOD, ',Court 1,,,,,Pending,₱0,0,,,,', ',,,,,,Pending,₱ -,-,GCash,,,')).toMatchObject({ rows: [{ row: 2 }], problems: [], notes: [] }))
+  test('no amount due is worth knowing', () =>
+    expect(parse(GOOD.replace('"₱1,200"', '')).notes).toEqual(['Row 2: no amount due, so it gets the normal price.']))
+  test('a payment without a date, for a day still ahead, gets today', () =>
+    expect(parse(GOOD.replace('12/26/2026', '12/30/2026').replace('12/25/2026', '')).notes).toEqual(['Row 2: no date received for the payment, so it gets today.']))
+  test('two columns with the same name', () =>
+    expect(parseSheet([HEAD + ',Paid', GOOD + ',400'].join('\n'), SHEET, limits).problems).toEqual(['There is more than one column named “Paid”.']))
+  test('letters broken by another program', () =>
+    expect(parse(GOOD.replace('Reyes', 'Nu\ufffdez')).problems).toEqual(['Row 2: some letters are broken. Download the file from Google Sheets again, without opening it in another program.']))
+  test('a damaged file says where, without repeating what it holds', () => {
+    const { rows, problems } = parse(GOOD.replace('Ana Reyes', 'Ana "JJ" Reyes'))
+    expect(rows).toEqual([])
+    expect(problems).toEqual(['The file is damaged near line 2. Download it from Google Sheets again.'])
+  })
+  test('a failed save says only what is certain', () => {
+    expect(whyNotSaved({ code: 'P0001', message: 'already_imported', details: null })).toBe('Nothing saved. The sheet was already imported.')
+    expect(whyNotSaved({ code: 'P0001', message: 'slot_taken', details: 'row 7' })).toBe('Nothing saved. The database refused row 7: slot_taken')
+    expect(whyNotSaved({ code: '23514', message: 'failed', details: 'Failing row contains (Ana Reyes)' })).toBe('Nothing saved. The database refused it: failed')
+    expect(whyNotSaved({ code: '', message: 'TypeError: fetch failed', details: '' })).toBe('The connection was lost, so it may or may not have been saved. Look at the Schedule, or run this again: it never saves twice.')
+  })
 })
