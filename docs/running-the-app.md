@@ -1,0 +1,120 @@
+# Running the app
+
+For whoever looks after the live app. Staff who only take bookings don't need this page.
+
+The app has two accounts behind it, both in the owner's name:
+
+- **[Supabase](https://supabase.com/dashboard)** keeps the bookings, the settings and the staff sign-ins.
+- **[Vercel](https://vercel.com/dashboard)** runs the website.
+
+## Everyday jobs
+
+### Add a staff account
+
+1. In Supabase, open [Authentication, Users](https://supabase.com/dashboard/project/_/auth/users) and add a user with their email and a password. Choose to confirm the email automatically.
+2. Open the [SQL Editor](https://supabase.com/dashboard/project/_/sql/new), put in their email and name, and run:
+
+   ```sql
+   insert into staff (user_id, name)
+   select id, 'Their name' from auth.users where email = 'them@example.com';
+   ```
+
+   It should say that 1 row was added. If it says 0, the email doesn't match step 1.
+3. They sign in at `/staff` on the app's address.
+
+Without step 2 they can sign in but see nothing.
+
+### Reset a password
+
+The app has no "forgot password" page, so give them a new account with the same email:
+
+1. In [Users](https://supabase.com/dashboard/project/_/auth/users), delete their user. Their bookings and payments stay.
+2. Add them again, as above, with a new password.
+
+### Remove someone who left
+
+Delete their user in [Users](https://supabase.com/dashboard/project/_/auth/users). An app they still have open can stay signed in for up to an hour, but it can't read or save anything.
+
+### Change the GCash number
+
+In the app, sign in and open Settings, then change the GCash name and number and save. Customers see the new number straight away. Send ₱1 to it from another phone first, to be sure that it's right.
+
+### Restore a backup
+
+Supabase saves a copy every day and keeps the last 7. Restoring one **replaces everything**: bookings and payments made after that copy are lost, and the app is down while it runs.
+
+1. Tell staff to stop using the app, and note down today's bookings from the Schedule if it still opens.
+2. In Supabase, open [Database, Backups](https://supabase.com/dashboard/project/_/database/backups/scheduled), pick the last copy from before the problem, and restore it.
+3. Check the Schedule for today, then enter what is missing.
+
+For one wrong booking, correct it in the app instead.
+
+## Putting the app online the first time
+
+Each step says who does it. Online booking stays off until Stage 4 is finished.
+
+1. **Owner:** create a Supabase project on the Pro plan, in the Singapore region. Keep the database password somewhere safe.
+2. **Owner:** in Supabase, open [Sign In / Providers](https://supabase.com/dashboard/project/_/auth/providers) and turn off "Allow new users to sign up".
+3. **Developer:** set up the database. The Supabase command works on this computer's copy unless `--remote` is added. Read the list that the third command prints before running the fourth.
+
+   ```powershell
+   npx supabase login
+   npx supabase link
+   npx supabase db push --dry-run --remote
+   npx supabase db push --remote
+   ```
+
+   Don't run `supabase config push`. The settings in `supabase/config.jsonc` are for testing: they allow far too many sign-in tries.
+4. **Owner:** create a Vercel project on the Pro plan from the GitHub repository. Add these under Environment Variables, for **Production only**, so that test versions can't reach live bookings. The values are in Supabase, under [API Keys](https://supabase.com/dashboard/project/_/settings/api-keys/).
+
+   | Name | Value |
+   | --- | --- |
+   | `SUPABASE_URL` | The project's address, `https://….supabase.co` |
+   | `SUPABASE_PUBLISHABLE_KEY` | Starts with `sb_publishable_` |
+   | `SUPABASE_SECRET_KEY` | Starts with `sb_secret_`. Never share it or put it in a file that goes to GitHub |
+
+5. **Developer:** put the same three lines in a file named `.env.live`, which git ignores, then check that the public can't read anything:
+
+   ```powershell
+   npm run check:access -- --env .env.live
+   ```
+6. **Owner:** add the staff accounts, as above.
+
+### Before staff switch over
+
+Try these on the live app. Use a made-up name and a day far ahead.
+
+- [ ] A booking that overlaps another is refused, and one right after it is accepted.
+- [ ] A cancelled booking frees its slot.
+- [ ] A fourth hour for the same mobile number on one day is refused.
+- [ ] Closing hours works, closed hours can't be booked, and Reopen brings them back.
+- [ ] A booking from 5 PM to 7 PM costs ₱900.
+- [ ] The public page shows those hours as Taken, without a name.
+- [ ] The owner has done all of this on a phone.
+
+Then clear the test bookings. This deletes **every** booking and payment and can't be undone, so run it only before the import, in the SQL Editor:
+
+```sql
+truncate payments, bookings restart identity;
+```
+
+### Move the bookings from the Google Sheet
+
+Do this when nobody is adding bookings, such as after closing.
+
+1. In the Bookings tab, choose File, Download, Comma Separated Values. Save the file **outside** this project's folder, because it has customers' names.
+2. List what's in it. This saves nothing:
+
+   ```powershell
+   npm run import:sheet -- --env .env.live --file "C:\path\to\the file.csv"
+   ```
+3. Fix each problem in the sheet, download it again, and repeat until there are none. The notes are only worth knowing.
+4. Compare each day's hours and amount with the sheet. December 26 must be 14 hours and ₱5,900.
+5. Save them. It saves every booking or none, and works only once:
+
+   ```powershell
+   npm run import:sheet -- --env .env.live --file "C:\path\to\the file.csv" --save --live
+   ```
+6. Compare the month in Summary with the sheet.
+7. In Google Sheets, change everyone's access to Viewer, so that nobody keeps adding bookings there.
+8. Delete the downloaded file and `.env.live`.

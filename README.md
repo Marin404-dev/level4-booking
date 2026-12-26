@@ -25,7 +25,12 @@ You need Node 24 and Docker Desktop, with Docker running.
 | `npm run test:db` | The booking rules, in the local database |
 | `npm run test:e2e` | The screens, in a browser |
 | `npm run build` | The app builds |
+| `npm run check:access` | The public key can read and run nothing |
 
 `test:db` and `test:e2e` empty the local database, so don't run them at the same time. They refuse to run against any database that isn't on this computer.
 
 After changing the database, run `npm run db:types`.
+
+## Run it live
+
+`docs/running-the-app.md` covers staff accounts, backups, going live and the import from the Google Sheet.
