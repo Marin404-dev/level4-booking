@@ -47,8 +47,7 @@ export default async function SchedulePage({ searchParams }: PageProps<'/staff'>
 
   return (
     <div className="flex flex-col gap-[18px] lg:gap-6">
-      {/* Not while a form is open: a login that ran out would take the form with it. */}
-      {!adding && !editing && !closing && <RefreshOnReturn everySeconds={60} />}
+      <RefreshOnReturn everySeconds={60} />
       <DayHeader day={day} today={today} />
       <div className="lg:flex lg:items-start lg:gap-8">
         <section aria-label="Day" className="flex min-w-0 flex-1 flex-col gap-[18px]">

@@ -62,6 +62,7 @@ create table bookings (
   source text not null default 'staff' check (source in ('staff', 'online', 'import')),
   booking_code uuid not null unique default gen_random_uuid(),  -- the customer's private link
   request_id uuid unique,                                       -- one per form, so a retry changes nothing
+  request_hash text,                                            -- what staff sent with it, to tell a retry from a change
   hold_expires_at timestamptz,                                  -- null: the hold never runs out
   gcash_reference text,
   receipt_path text,

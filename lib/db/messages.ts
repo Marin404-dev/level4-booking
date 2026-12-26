@@ -29,6 +29,7 @@ const STAFF: Record<BookingErrorCode, string> = {
   invalid_status: 'Choose a status.',
   invalid_outcome: TRY_AGAIN,
   already_checked: 'Someone already checked this payment. Reload to see it.',
+  already_saved: 'This was already saved, without your last changes. Close this form to see what was saved.',
   invalid_settings: 'Some of these settings can’t be saved. Check them and try again.',
   gcash_required: 'Add the GCash name and number first.',
   signed_out: 'Please sign in again.',

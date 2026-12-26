@@ -14,7 +14,11 @@ export async function staffAction<T>(run: () => Promise<T>, { quiet = false } = 
     if (!quiet) refresh()
     return { ok: true, data }
   } catch (e) {
-    if (e instanceof BookingError) return refuse(e.code)
+    if (e instanceof BookingError) {
+      // Something was saved that this page doesn't show yet.
+      if (e.code === 'already_saved') refresh()
+      return refuse(e.code)
+    }
     throw e
   }
 }

@@ -21,6 +21,22 @@ create view booking_list with (security_invoker = true) as
 revoke all on booking_list from anon, authenticated;
 grant select on booking_list to authenticated;
 
+-- True when this exact payment was already saved, so a retry changes nothing. The same request with
+-- something else in it is refused, so nobody thinks the change was saved.
+create function is_saved_payment(
+  p_request_id uuid, p_booking_id bigint, p_amount int, p_method text, p_reference text, p_received_on date
+) returns boolean language plpgsql stable set search_path = public, extensions, pg_temp as $$
+declare p payments;
+begin
+  select * into p from payments where request_id = p_request_id;
+  if not found then return false; end if;
+  if (p.booking_id, p.amount, p.method, p.reference_no, p.received_on) is distinct from
+     (p_booking_id, p_amount, p_method, nullif(btrim(p_reference), ''), coalesce(p_received_on, p.received_on)) then
+    raise exception 'already_saved';
+  end if;
+  return true;
+end $$;
+
 create function add_payment(
   p_request_id uuid, p_booking_id bigint, p_amount int, p_method text, p_reference text, p_received_on date
 ) returns void
@@ -31,7 +47,7 @@ declare
 begin
   select * into b from bookings where id = p_booking_id and kind = 'booking' for update;
   if not found then raise exception 'not_found'; end if;
-  if exists (select 1 from payments where request_id = p_request_id) then return; end if;
+  if is_saved_payment(p_request_id, p_booking_id, p_amount, p_method, p_reference, p_received_on) then return; end if;
   -- The slot may already be someone else's, so staff look again before taking money for it.
   if is_overdue(b) and p_amount > 0 then raise exception 'changed_by_someone_else'; end if;
   perform insert_payment(p_request_id, p_booking_id, p_amount, p_method, p_reference, p_received_on, me);
@@ -48,7 +64,7 @@ declare
 begin
   select * into b from bookings where id = p_booking_id and kind = 'booking' for update;
   if not found then raise exception 'not_found'; end if;
-  if exists (select 1 from payments where request_id = p_request_id) then return; end if;
+  if is_saved_payment(p_request_id, p_booking_id, p_amount, p_method, p_reference, p_received_on) then return; end if;
   if b.status <> 'pending' or b.reference_sent_at is null or b.reference_checked_at is not null then
     raise exception 'already_checked';
   end if;
@@ -74,7 +90,13 @@ begin
   if not found then raise exception 'not_found'; end if;
   perform lock_days(d);
   select * into b from bookings where id = p_booking_id for update;
-  if exists (select 1 from payments where request_id = p_request_id) then return; end if;
+  if is_saved_payment(p_request_id, b.id, p_amount, p_method, b.gcash_reference, p_received_on) then
+    -- The same payment, but another choice than the one that was saved.
+    if p_outcome = 'not_received' or (p_outcome = 'restore') = (b.status = 'expired') then
+      raise exception 'already_saved';
+    end if;
+    return;
+  end if;
   if p_outcome = 'not_received' and b.status = 'expired' and b.reference_checked_at is not null
     and not exists (select 1 from payments where booking_id = b.id) then
     return;

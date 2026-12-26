@@ -18,7 +18,8 @@ export async function signIn(_: SignInState, form: FormData): Promise<SignInStat
     const wrong = error.status === 400 || error.status === 422
     return { email, error: wrong ? 'Email or password is incorrect.' : 'Signing in didn’t work. Please try again.' }
   }
-  const { data: staff } = await db.from('staff').select('name').eq('user_id', data.user.id).maybeSingle()
+  const { data: staff, error: failed } = await db.from('staff').select('name').eq('user_id', data.user.id).maybeSingle()
+  if (failed) return { email, error: 'Signing in didn’t work. Please try again.' }
   if (!staff) {
     await db.auth.signOut({ scope: 'local' })
     return { email, error: 'This account has no staff access.' }

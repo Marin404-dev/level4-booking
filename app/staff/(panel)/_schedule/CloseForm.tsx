@@ -19,9 +19,9 @@ const ALL = 0
 export function CloseForm({ day, rows, courts, settings }: { day: string; rows: BookingRow[]; courts: Court[]; settings: Settings }) {
   const router = useRouter()
   const { act, pending, refusal, clear } = useAct()
-  const { rowsOf, load } = useDayRows(day, rows)
   const active = courts.filter((c) => c.is_active)
   const [f, setF] = useState({ court: active[0]?.id ?? ALL, day, start: settings.open_hour, end: settings.open_hour + 1, reason: '' })
+  const { rowsOf, load } = useDayRows(day, rows, f.day)
   const set = (change: Partial<typeof f>) => {
     clear()
     setF((old) => ({ ...old, ...change }))

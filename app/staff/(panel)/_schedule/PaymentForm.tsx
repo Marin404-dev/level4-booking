@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { usePauseRefresh } from '@/components/RefreshOnReturn'
 import { PanelHead } from '@/components/SidePanel'
 import { Button, Field, Group, inputClass, Segmented } from '@/components/ui'
 import type { BookingRow } from '@/lib/db/staff-types'
@@ -28,6 +29,13 @@ export function PaymentForm({ booking: b, methods, today, onDone }: { booking: B
   const [method, setMethod] = useState(methods[0])
   const [reference, setReference] = useState('')
   const { act, pending, refusal } = useAct()
+  usePauseRefresh()
+  /** A refund starts empty: what is still owed is never what to give back. */
+  function pickKind(next: 'in' | 'out') {
+    if (next === kind) return
+    setKind(next)
+    setAmount(next === 'in' && b.balance ? String(b.balance) : '')
+  }
 
   const n = Number(amount)
   const refund = kind === 'out'
@@ -44,7 +52,7 @@ export function PaymentForm({ booking: b, methods, today, onDone }: { booking: B
       }}
     >
       <PanelHead title="Add a payment"><span>{b.customer_name}, {b.court_name}, {formatRange(b.start_hour, b.end_hour)}</span></PanelHead>
-      <Segmented label="Payment or refund" value={kind} onChange={setKind} options={[{ value: 'in', label: 'Payment' }, { value: 'out', label: 'Refund' }]} />
+      <Segmented label="Payment or refund" value={kind} onChange={pickKind} options={[{ value: 'in', label: 'Payment' }, { value: 'out', label: 'Refund' }]} />
       <Group>
         <Field label="Amount" htmlFor="pay-amount">
           <input id="pay-amount" inputMode="numeric" value={amount} onChange={(e) => setAmount(digits(e.target.value))} placeholder="0" className={inputClass} />

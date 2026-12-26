@@ -67,8 +67,9 @@ export const test = base.extend<{ staffPage: Page; emptied: void }>({
 })
 
 export const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 1024
-/** Nothing may stick out sideways. */
+/** Nothing may stick out sideways, on the page or inside an open sheet. */
 export async function expectNoSideways(page: Page) {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+  const extra = () => [document.documentElement, ...document.querySelectorAll('[role=dialog]')].map((e) => e.scrollWidth - e.clientWidth)
+  expect(Math.max(...(await page.evaluate(extra)))).toBe(0)
 }
 export { expect, q }

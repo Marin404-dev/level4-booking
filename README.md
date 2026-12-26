@@ -12,7 +12,8 @@ You need Node 24 and Docker Desktop, with Docker running.
 2. `npm run db:start` starts a local database. The first time, it downloads several files.
 3. `npm run db:reset` creates the tables and rules.
 4. Copy `.env.example` to `.env.local` and fill in the keys that `npx supabase status` prints.
-5. `npm run dev`, then open http://localhost:3000
+5. Put any email and password in `LOCAL_STAFF_EMAIL` and `LOCAL_STAFF_PASSWORD` in `.env.local`, then run `npm run staff:add`. That account works on this computer only. The database and browser tests remove it, so run this again after them.
+6. `npm run dev`, then open http://localhost:3000/staff
 
 ## Check it
 

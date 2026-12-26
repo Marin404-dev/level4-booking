@@ -54,6 +54,18 @@ describe('saving', () => {
     expect(new Set(ids).size).toBe(1)
     expect(await q('select id from bookings')).toHaveLength(1)
   })
+  test('the same request with something new in it is refused, so nobody thinks it was saved', async () => {
+    const s = await staff()
+    const requestId = randomUUID()
+    const paid = [{ request_id: randomUUID(), amount: 500, method: 'Cash', reference: null, received_on: day(0) }]
+    await save(s, { requestId })
+    expect(await why(save(s, { requestId, payments: paid }))).toBe('already_saved')
+    expect(await why(save(s, { requestId, date: day(2) }))).toBe('already_saved')
+    expect(await why(save(s, { requestId, notes: 'Brings own net' }))).toBe('already_saved')
+    expect(await why(save(s, { requestId }))).toBe('ok')
+    expect(await q('select id from bookings')).toHaveLength(1)
+    expect(await q('select id from payments')).toEqual([])
+  })
   test('payments are saved with the booking, or not at all', async () => {
     const s = await staff()
     const pay = (amount: number, method: string) => ({ request_id: randomUUID(), amount, method, reference: null, received_on: day(0) })

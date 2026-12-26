@@ -163,3 +163,102 @@ for (const how of ['gone', 'expired'] as const)
     await saveButton(page).click()
     await expect(panel(page).getByRole('heading', { name: 'Rico Valdez' })).toBeVisible()
   })
+
+const comeBack = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+/** The next save reaches the server, but its answer never arrives. */
+async function loseNextAnswer(page: Page) {
+  let lost = false
+  await page.route('**/staff?*', async (route) => {
+    if (lost || route.request().method() !== 'POST') return route.fallback()
+    lost = true
+    await route.fetch()
+    await route.abort()
+  })
+}
+
+test('typing a date key by key ends on that date', async ({ staffPage: page }) => {
+  await add(page)
+  await fill(page, rico)
+  // The same number for day and month, so the order this computer uses doesn't matter.
+  await panel(page).getByLabel('Date').pressSequentially('05052027')
+  await expect(panel(page).getByLabel('Date')).toHaveValue('2027-05-05')
+  await saveButton(page).click()
+  await expect(page.getByRole('status')).toHaveText('Booking saved')
+  expect(await booked('Rico Valdez')).toMatchObject([{ play_date: '2027-05-05' }])
+})
+
+test('a payment being typed survives a login that ran out', async ({ staffPage: page, context }) => {
+  await page.goto(`/staff?day=${DAY}`)
+  await page.getByRole('link', { name: /Marco Santos, Court 1/ }).click()
+  await panel(page).getByRole('button', { name: 'Add a payment' }).click()
+  await panel(page).getByLabel('Reference').fill('4012334588712')
+  await context.clearCookies()
+  await comeBack(page)
+  await page.waitForTimeout(700)
+  await expect(panel(page).getByLabel('Reference')).toHaveValue('4012334588712')
+  await panel(page).getByRole('button', { name: 'Save ₱400' }).click()
+  await expect(panel(page).getByRole('alert')).toContainText('Please sign in again.')
+  await signIn(page)
+  await panel(page).getByRole('button', { name: 'Save ₱400' }).click()
+  await expect(page.getByRole('status')).toHaveText('Payment saved')
+  expect(await booked('Marco Santos')).toMatchObject([{ paid: 800 }])
+})
+
+test('a lost answer: trying again saves one booking', async ({ staffPage: page }) => {
+  await add(page)
+  await fill(page, rico)
+  await loseNextAnswer(page)
+  await saveButton(page).click()
+  await expect(panel(page).getByRole('alert')).toContainText('That didn’t go through.')
+  await saveButton(page).click()
+  await expect(page.getByRole('status')).toHaveText('Booking saved')
+  expect(await booked('Rico Valdez')).toHaveLength(1)
+})
+
+test('a lost answer: a payment added before trying again is never called saved', async ({ staffPage: page }) => {
+  await add(page)
+  await fill(page, rico)
+  await loseNextAnswer(page)
+  await saveButton(page).click()
+  await expect(panel(page).getByRole('alert')).toContainText('That didn’t go through.')
+  await panel(page).getByRole('button', { name: 'Add a payment' }).click()
+  await saveButton(page).click()
+  await expect(panel(page).getByRole('alert')).toContainText('already')
+  await expect(page.getByRole('status')).toBeEmpty()
+  expect(await booked('Rico Valdez')).toMatchObject([{ paid: 0 }])
+})
+
+test('a lost answer: a corrected amount is not called saved, and Back shows the truth', async ({ staffPage: page }) => {
+  await page.goto(`/staff?day=${DAY}`)
+  await page.getByRole('link', { name: /Marco Santos, Court 1/ }).click()
+  await panel(page).getByRole('button', { name: 'Add a payment' }).click()
+  await loseNextAnswer(page)
+  await panel(page).getByRole('button', { name: 'Save ₱400' }).click()
+  await expect(panel(page).getByRole('alert')).toContainText('That didn’t go through.')
+  await panel(page).getByLabel('Amount').fill('300')
+  await panel(page).getByRole('button', { name: 'Save ₱300' }).click()
+  await expect(panel(page).getByRole('alert')).toContainText('This was already saved, without your last changes.')
+  await panel(page).getByRole('button', { name: 'Back' }).click()
+  await expect(panel(page).getByText('Paid').locator('..')).toContainText('₱800')
+})
+
+test('a slot that opens while the form is open can be saved', async ({ staffPage: page }) => {
+  await add(page)
+  await fill(page, rico)
+  await panel(page).getByRole('button', { name: 'Court 1' }).click()
+  await expect(panel(page).getByRole('alert')).toContainText('Liza Cruz has it')
+  await q(`update bookings set status = 'cancelled' where customer_name = 'Liza Cruz'`)
+  await comeBack(page)
+  await expect(panel(page).getByRole('alert')).toHaveCount(0)
+  await saveButton(page).click()
+  await expect(page.getByRole('status')).toHaveText('Booking saved')
+})
+
+test('a refund starts empty, so one tap can’t give back the wrong amount', async ({ staffPage: page }) => {
+  await page.goto(`/staff?day=${DAY}`)
+  await page.getByRole('link', { name: /Marco Santos, Court 1/ }).click()
+  await panel(page).getByRole('button', { name: 'Add a payment' }).click()
+  await panel(page).getByRole('button', { name: 'Refund', exact: true }).click()
+  await expect(panel(page).getByLabel('Amount')).toHaveValue('')
+  await expect(panel(page).getByRole('button', { name: /^Record refund/ })).toBeDisabled()
+})

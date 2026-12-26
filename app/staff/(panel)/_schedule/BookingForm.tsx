@@ -35,7 +35,6 @@ export function BookingForm({ editing, saved, slot, day, rows, courts, settings,
 }) {
   const router = useRouter()
   const { act, pending, refusal, clear } = useAct()
-  const { rowsOf, load } = useDayRows(day, rows)
   const [requestId] = useState(newId)
   const [f, setF] = useState({
     court: editing?.court_id ?? slot.court,
@@ -49,6 +48,7 @@ export function BookingForm({ editing, saved, slot, day, rows, courts, settings,
     special: editing?.is_special_price ?? false,
     price: editing?.is_special_price ? String(editing.amount_due) : '',
   })
+  const { rowsOf, load } = useDayRows(day, rows, f.day)
   const [payments, setPayments] = useState<NewPayment[]>([])
   const set = (change: Partial<typeof f>) => {
     clear()
@@ -177,7 +177,7 @@ export function BookingForm({ editing, saved, slot, day, rows, courts, settings,
       )}
       {payments.map((p, i) => (
         <div key={p.requestId} className="flex flex-col gap-2">
-          <Segmented label="Payment or refund" value={p.kind} onChange={(kind) => setPayment(i, { kind })} options={[{ value: 'in', label: 'Payment' }, { value: 'out', label: 'Refund' }]} />
+          <Segmented label="Payment or refund" value={p.kind} onChange={(kind) => setPayment(i, kind === 'out' ? { kind, amount: '' } : { kind })} options={[{ value: 'in', label: 'Payment' }, { value: 'out', label: 'Refund' }]} />
           <Group>
             <Field label="Amount" htmlFor={`amount-${i}`}>
               <input id={`amount-${i}`} inputMode="numeric" value={p.amount} onChange={(e) => setPayment(i, { amount: digits(e.target.value) })} placeholder="0" className={inputClass} />
