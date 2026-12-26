@@ -48,7 +48,9 @@ test('changing the dates', async ({ staffPage: page }) => {
   await page.goto(`/staff/bookings?${RANGE}`)
   await page.getByLabel('From').fill('2026-12-27')
   await expect.poll(async () => (await names(page))[0]).toBe('Nico Ramos')
-  await expect(page).toHaveURL(/from=2026-12-27/)
+  await page.reload() // The address keeps the dates. It leaves out today's, so don't look for them there.
+  await expect(page.getByLabel('From')).toHaveValue('2026-12-27')
+  await expect.poll(async () => (await names(page))[0]).toBe('Nico Ramos')
 })
 
 test('a booking opens on its day', async ({ staffPage: page }) => {
