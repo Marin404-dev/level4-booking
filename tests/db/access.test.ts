@@ -8,8 +8,8 @@ const TABLES = ['courts', 'bookings', 'payments', 'settings', 'staff']
 const GRANTS: Record<Role, string[]> = {
   anon: [],
   authenticated: [
-    'add_payment', 'cancel_booking', 'close_hours', 'confirm_payment', 'is_staff', 'reopen_hours', 'save_booking',
-    'settle_late_payment',
+    'add_payment', 'cancel_booking', 'close_hours', 'confirm_payment', 'is_staff', 'list_bookings', 'month_summary',
+    'reopen_hours', 'save_booking', 'save_settings', 'settle_late_payment',
   ],
   service_role: ['book_online', 'cancel_online_booking', 'customer_booking', 'public_info', 'submit_reference', 'taken_hours'],
 }
