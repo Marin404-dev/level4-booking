@@ -96,6 +96,13 @@ describe('a late payment', () => {
     expect(await payments(id)).toEqual([])
     expect(await row(id)).toMatchObject({ status: 'expired', to_check: false })
   })
+  test('a double tap on not received is fine', async () => {
+    const s = await staff()
+    const id = await lateBooking()
+    await settle(s, id, 'not_received')
+    expect(await why(settle(s, id, 'not_received'))).toBe('ok')
+    expect(await why(settle(s, id, 'restore'))).toBe('already_checked')
+  })
   test('is settled once', async () => {
     const s = await staff()
     const id = await lateBooking()
@@ -117,6 +124,21 @@ describe('other payments', () => {
     await add(s, id, 1000)
     await add(s, id, -300)
     expect(await row(id)).toMatchObject({ paid: 900, balance: 300 })
+  })
+  test('a payment on an online hold keeps the slot', async () => {
+    const s = await staff()
+    await book()
+    const [{ id }] = await q('select id from bookings')
+    await add(s, id, 900)
+    expect((await q('select hold_expires_at from bookings'))[0].hold_expires_at).toBeNull()
+    expect(await row(id)).toMatchObject({ status: 'pending', paid: 900, balance: 0 })
+  })
+  test('a payment on a hold that just ran out asks staff to look again', async () => {
+    const s = await staff()
+    await book()
+    const [{ id }] = await q(`update bookings set hold_expires_at = now() - interval '1 minute' returning id`)
+    expect(await why(add(s, id, 900))).toBe('changed_by_someone_else')
+    expect(await payments(id)).toEqual([])
   })
   test('a double tap adds one', async () => {
     const s = await staff()

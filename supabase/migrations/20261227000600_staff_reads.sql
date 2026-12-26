@@ -12,7 +12,7 @@ declare
   result jsonb;
 begin
   perform require_staff();
-  if term ~ '^[\d\s+]+$' then
+  if term ~ '^[\d\s+().-]+$' then
     digits := regexp_replace(term, '\D', '', 'g');
     if length(digits) < 4 then digits := null;
     elsif length(digits) > 10 then digits := right(digits, 10);
@@ -55,8 +55,12 @@ declare
 begin
   perform require_staff();
   with b as (
-    select *, is_active_status(status) as active, end_hour - start_hour as hours
-      from booking_list where play_date between first_day and last_day
+    select l.*, is_active_status(l.status) as active, l.end_hour - l.start_hour as hours,
+        -- Closed hours count only where the court would have been open.
+        case when c.is_active then greatest(least(l.end_hour, s.close_hour) - greatest(l.start_hour, s.open_hour), 0)
+             else 0 end as open_hours
+      from booking_list l join courts c on c.id = l.court_id cross join settings s
+      where l.play_date between first_day and last_day
   ), days as (
     select d::date as day from generate_series(
       greatest(first_day, coalesce((select min(play_date) from bookings where kind = 'booking'), first_day)),
@@ -66,7 +70,7 @@ begin
   ), by_day as (
     select days.day,
         coalesce(sum(b.hours) filter (where b.kind = 'booking' and b.active), 0) as booked,
-        room.hours - coalesce(sum(b.hours) filter (where b.kind = 'closure' and b.active), 0) as available,
+        room.hours - coalesce(sum(b.open_hours) filter (where b.kind = 'closure' and b.active), 0) as available,
         coalesce(sum(b.amount_due) filter (where b.active), 0) as expected,
         coalesce(sum(b.paid), 0) as collected,
         coalesce(sum(b.balance), 0) as unpaid,
@@ -117,7 +121,8 @@ begin
     open_hour = s.open_hour, close_hour = s.close_hour, days_ahead = s.days_ahead,
     max_hours_per_day = s.max_hours_per_day, hold_minutes = s.hold_minutes,
     gcash_name = s.gcash_name, gcash_number = s.gcash_number,
-    payment_methods = s.payment_methods, online_booking_on = s.online_booking_on;
+    payment_methods = s.payment_methods, online_booking_on = s.online_booking_on
+    where id = 1;
   for court in select * from jsonb_array_elements(coalesce(p_courts, '[]')) loop
     update courts set name = btrim(court ->> 'name') where id = (court ->> 'id')::int;
     if not found then raise exception 'invalid_settings'; end if;

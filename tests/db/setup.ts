@@ -1,5 +1,5 @@
 import { afterAll, beforeEach } from 'vitest'
-import { pool, reset } from './support'
+import { closePools, reset } from './support'
 
 beforeEach(reset)
-afterAll(() => pool.end())
+afterAll(closePools)

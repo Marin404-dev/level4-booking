@@ -14,6 +14,14 @@ types.setTypeParser(pg.types.builtins.INT8, Number)
 
 export const pool = new pg.Pool({ connectionString: url, max: 50, types })
 
+// Supabase's API logs in as `authenticator` and then switches role. Tests must take the same path:
+// that login has extra guards that the database owner doesn't.
+const apiUrl = new URL(url)
+apiUrl.username = 'authenticator'
+const apiPool = new pg.Pool({ connectionString: apiUrl.href, max: 50, types })
+
+export const closePools = () => Promise.all([pool.end(), apiPool.end()])
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Q = <T = any>(sql: string, values?: unknown[]) => Promise<T[]>
 export type Role = 'anon' | 'authenticated' | 'service_role'
@@ -25,7 +33,7 @@ export const q: Q = async (sql, values) => (await pool.query(sql, values)).rows
 export const asRole =
   (role: Role, userId?: string): Q =>
   async (sql, values) => {
-    const client = await pool.connect()
+    const client = await apiPool.connect()
     try {
       await client.query('begin')
       const claims = JSON.stringify({ role, ...(userId ? { sub: userId } : {}) })

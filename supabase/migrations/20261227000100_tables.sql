@@ -72,7 +72,8 @@ create table bookings (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default clock_timestamp(),
   constraint whole_hours check (start_hour >= 0 and end_hour <= 24 and end_hour > start_hour),
-  constraint name_required check (kind = 'closure' or coalesce(btrim(customer_name), '') <> ''),
+  constraint name_required check (kind = 'closure' or coalesce(customer_name, '') ~ '[^\s\u00a0]'),
+  constraint text_lengths check (length(customer_name) <= 100 and length(notes) <= 1000),
   constraint mobile_required check (kind = 'closure' or source = 'import' or mobile is not null),
   constraint closure_is_free
     check (kind = 'booking' or (amount_due = 0 and customer_name is null and mobile is null)),

@@ -70,6 +70,16 @@ describe('saving', () => {
     const s = await staff()
     expect(await why(save(s, { name: ' ' }))).toBe('name_required')
     expect(await why(save(s, { mobile: '12' }))).toBe('invalid_mobile')
+    expect(await why(save(s, { mobile: '' }))).toBe('invalid_mobile')
+    expect(await why(save(s, { status: 'paid' }))).toBe('invalid_status')
+    expect(await why(save(s, { name: 'a'.repeat(101) }))).toBe('too_long')
+    expect(await why(save(s, { notes: 'a'.repeat(1001) }))).toBe('too_long')
+  })
+  test('an imported booking without a number can still be edited', async () => {
+    await q(`insert into bookings (court_id, play_date, start_hour, end_hour, customer_name, amount_due, source, status)
+             values (1, $1, 9, 13, 'Bea Mendoza', 1600, 'import', 'confirmed')`, [day(1)])
+    const [b] = await q('select id from bookings')
+    expect(await why(edit(await staff(), b.id, { mobile: '', status: 'no_show' }))).toBe('ok')
   })
   test('moving onto a full day or a taken slot is refused', async () => {
     const s = await staff()
@@ -99,9 +109,29 @@ describe('saving', () => {
     await edit(s, id, { notes: 'x' })
     expect((await row(id)).hold_expires_at).toBeNull()
   })
-  test('a hold that ran out, set back to pending by staff, stays', async () => {
+  test('a hold that ran out while the form was open is not brought back by accident', async () => {
     const { code } = await book()
     await q(`update bookings set hold_expires_at = now() - interval '1 minute' where booking_code = $1`, [code])
+    const [b] = await q('select id from bookings where booking_code = $1', [code])
+    expect(await why(edit(await staff(), b.id, { notes: 'called' }))).toBe('changed_by_someone_else')
+  })
+  test('a note on a late payment leaves it waiting to be checked', async () => {
+    const { code } = await book()
+    await q(`update bookings set hold_expires_at = now() - interval '1 minute' where booking_code = $1`, [code])
+    await server('select submit_reference($1, $2, $3)', [code, '4012334588712', `${code}/r.jpg`])
+    const [b] = await q('select id from bookings where booking_code = $1', [code])
+    await edit(await staff(), b.id, { notes: 'called customer' })
+    expect((await q('select status, to_check, notes from booking_list'))[0]).toEqual({ status: 'expired', to_check: true, notes: 'called customer' })
+  })
+  test('a hold paid while saving no longer runs out', async () => {
+    const { code } = await book()
+    const [b] = await q('select id from bookings where booking_code = $1', [code])
+    await edit(await staff(), b.id, { payments: [{ request_id: randomUUID(), amount: 900, method: 'Cash', received_on: day(0) }] })
+    expect(await row(b.id)).toMatchObject({ status: 'pending', hold_expires_at: null })
+  })
+  test('a hold that ran out, set back to pending by staff, stays', async () => {
+    const { code } = await book()
+    await q(`update bookings set status = 'expired', hold_expires_at = now() - interval '1 minute' where booking_code = $1`, [code])
     const [b] = await q('select id from bookings where booking_code = $1', [code])
     await edit(await staff(), b.id, { status: 'pending' })
     expect(await row(b.id)).toMatchObject({ status: 'pending', hold_expires_at: null })
@@ -132,6 +162,13 @@ describe('cancelling', () => {
     await s('select cancel_booking($1, $2)', [id, (await row(id)).updated_at])
     expect((await row(id)).status).toBe('cancelled')
     expect(await why(save(s, { mobile: mobile(2) }))).toBe('ok')
+  })
+  test('twice is fine', async () => {
+    const s = await staff()
+    const id = await save(s)
+    const { updated_at } = await row(id)
+    await s('select cancel_booking($1, $2)', [id, updated_at])
+    expect(await why(s('select cancel_booking($1, $2)', [id, updated_at]))).toBe('ok')
   })
   test('from an old copy is refused', async () => {
     const s = await staff()

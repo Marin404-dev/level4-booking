@@ -8,6 +8,22 @@ begin
   return '+63' || right(d, 10);
 end $$;
 
+-- One line, no stray spaces. Unusual names are fine, empty or endless ones are not.
+create function clean_name(p text) returns text language plpgsql immutable as $$
+declare t text := btrim(regexp_replace(coalesce(p, ''), '[\s\u00a0]+', ' ', 'g'));
+begin
+  if t = '' then raise exception 'name_required'; end if;
+  if length(t) > 100 then raise exception 'too_long'; end if;
+  return t;
+end $$;
+
+create function clean_note(p text) returns text language plpgsql immutable as $$
+declare t text := nullif(btrim(p, E' \t\n\r'), '');
+begin
+  if length(t) > 1000 then raise exception 'too_long'; end if;
+  return t;
+end $$;
+
 create function is_active_status(p text) returns boolean language sql immutable as $$
   select p not in ('cancelled', 'expired');
 $$;
@@ -121,6 +137,7 @@ create function book_online(
 language plpgsql security definer set search_path = public, extensions, pg_temp as $$
 declare
   s settings;
+  customer text;
 begin
   if p_request_id is null then raise exception 'missing_request_id'; end if;
   perform lock_days(p_date);
@@ -131,7 +148,7 @@ begin
 
   select * into s from settings;
   if not s.online_booking_on then raise exception 'online_booking_off'; end if;
-  if coalesce(btrim(p_name), '') = '' then raise exception 'name_required'; end if;
+  customer := clean_name(p_name);
   perform check_slot(p_court, p_date, p_start, p_end);
   if slot_start(p_date, p_start) <= now()
     or p_date > (now() at time zone 'Asia/Manila')::date + s.days_ahead then
@@ -142,7 +159,7 @@ begin
   return query
     insert into bookings as b (court_id, play_date, start_hour, end_hour, customer_name, mobile,
                                amount_due, source, request_id, hold_expires_at)
-    values (p_court, p_date, p_start, p_end, btrim(p_name), normalize_mobile(p_mobile),
+    values (p_court, p_date, p_start, p_end, customer, normalize_mobile(p_mobile),
             booking_price(p_start, p_end), 'online', p_request_id,
             least(now() + make_interval(mins => s.hold_minutes), slot_start(p_date, p_start)))
     returning b.booking_code, b.amount_due, b.hold_expires_at;

@@ -159,7 +159,7 @@ The rules match the Google Sheet, with these additions: customers book online, d
 - **3-hour limit:** one customer can hold at most 3 hours a day, across both courts and all their bookings. Customers are matched by mobile number, so the number is required. Only bookings imported from the sheet may lack one, or pass the limit.
 - **When the limit is checked:** only when a save adds hours to a customer’s day, by booking, moving, stretching, restoring or changing the number. Confirming, cancelling, a no-show, a payment or a note is never refused, even if the limit was lowered since.
 - **Status:** Pending, Confirmed, Cancelled, Expired or No-show. Only Cancelled and Expired free the slot. Bookings are cancelled, never deleted.
-- **Unpaid holds:** only online bookings expire. Bookings that staff enter stay until staff change them.
+- **Unpaid holds:** only online bookings expire, and not once staff have recorded a payment on them. Bookings that staff enter stay until staff change them.
 - **Closed hours:** whole hours on one court and one day. They have no customer or price, and the 3-hour limit doesn’t apply. They never count as booked hours or income.
 - **Overdue holds:** treated as Expired everywhere from the minute they run out, on staff screens as well as the public page.
 - **Online window:** from the next full hour up to 14 days ahead. Staff can book any date, including past ones.

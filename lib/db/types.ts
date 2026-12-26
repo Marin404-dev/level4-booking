@@ -151,6 +151,12 @@ isOneToOne: false
 "check_slot":
 { Args: { "p_court": number,"p_date": string,"p_end": number,"p_start": number }; Returns: undefined
                            },
+"clean_name":
+{ Args: { "p": string }; Returns: string
+                           },
+"clean_note":
+{ Args: { "p": string }; Returns: string
+                           },
 "close_hours":
 { Args: { "p_courts": (number)[],"p_date": string,"p_end": number,"p_reason": string,"p_start": number }; Returns: undefined
                            },

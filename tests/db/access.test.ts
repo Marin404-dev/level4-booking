@@ -42,7 +42,7 @@ test.each(TABLES)('%s: visitors and non-staff see nothing, nobody writes directl
   const asStaff = await staff()
   expect(await why(asRole('anon')(`select * from ${t}`))).toMatch(/permission denied/)
   expect(await asRole('authenticated', randomUUID())(`select * from ${t}`)).toEqual([])
-  expect(await why(asStaff(`delete from ${t}`))).toMatch(/permission denied/)
+  expect(await why(asStaff(`delete from ${t} where true`))).toMatch(/permission denied/)
 })
 
 test('staff can read bookings', async () => {

@@ -453,7 +453,7 @@ expect(toBookingError({ message: 'fetch failed' }).code).toBe('unknown')
 
   Also: every `BookingErrorCode` has a non-empty message for both audiences, and no message contains an underscore. These two are fixed. Customer, `daily_limit_reached`: `This number would go over 3 hours that day. Pick fewer hours or another day.` with the number taken from settings. Customer, `slot_taken`: `That slot was just taken. Pick another open hour.`
 - [ ] **Step 2: Run** `npm run test:unit`. Expected: FAIL.
-- [ ] **Step 3: Write the modules.** Use `Intl.DateTimeFormat` with `timeZone: 'Asia/Manila'`. `clients.ts` imports `server-only`. Log unknown errors on the server without names or numbers.
+- [ ] **Step 3: Write the modules.** Use `Intl.DateTimeFormat` with `timeZone: 'Asia/Manila'`. `clients.ts` imports `server-only`. Log unknown errors on the server without names or numbers: only the code and message, never the error’s `details`, which can hold a whole booking. Codes added in Stage 1: `too_long` (names over 100 letters, notes over 1,000), `invalid_status`, `invalid_outcome`.
 - [ ] **Step 4: Set the look.** Font stack `-apple-system, Inter, system-ui, sans-serif`, with Inter through `next/font/google`. Tokens in `globals.css`: `ball #A5D324`, `ball-soft #E1EEC2`, `ball-soft-ink #2F5206`, `ink #0B1822`, `muted #56626B`, `link #43700A`, `page #F2F4F5`, `control #E0E5E8`, `line #E4E9EB`, `disabled #DDE2E5`, `court #17303C`, `court-done #2F6670`, `partial #C9E0E4`, `danger #C40D2B`, `alert #FBE1E5`, `alert-ink #8D0A20`. Corners 14 to 16px for controls and 20 to 28px for cards and sheets. Controls are at least 44px tall. `SidePanel` traps focus while it is a sheet, closes with Escape, returns focus to what opened it, and doesn’t slide when the device asks for reduced motion. Logo: `docs/reference/brand/logo.webp`, cropped to the badge.
 - [ ] **Step 5: Run** `npm run test:unit`, `npm run typecheck` and `npm run build`. Expected: PASS.
 - [ ] **Step 6: Commit** `feat: shared time, money, database and design pieces`.
@@ -821,6 +821,7 @@ expect(['', 'paid na po', '1234567'].map(cleanReference)).toEqual([null, null, n
 
   Browser tests:
   - Held: `Pay by` with the time, the booking card at Held, the GCash number and amount with Copy, and Cancel booking.
+  - Held with no deadline, because staff already recorded a payment: the heading reads `Your slot is kept` and there is no Cancel booking.
   - On desktop, the QR code decodes to this page’s address. On phone there is none.
   - Close the tab after holding, open `/` again: the booking is at the top and leads back to the payment step.
   - Send receipt is off until a picture is added and the reference has 8 to 20 digits.

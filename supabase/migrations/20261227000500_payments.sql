@@ -25,11 +25,15 @@ create function add_payment(
   p_request_id uuid, p_booking_id bigint, p_amount int, p_method text, p_reference text, p_received_on date
 ) returns void
 language plpgsql security definer set search_path = public, extensions, pg_temp as $$
-declare me uuid := require_staff();
+declare
+  me uuid := require_staff();
+  b bookings;
 begin
-  perform 1 from bookings where id = p_booking_id and kind = 'booking' for update;
+  select * into b from bookings where id = p_booking_id and kind = 'booking' for update;
   if not found then raise exception 'not_found'; end if;
   if exists (select 1 from payments where request_id = p_request_id) then return; end if;
+  -- The slot may already be someone else's, so staff look again before taking money for it.
+  if is_overdue(b) and p_amount > 0 then raise exception 'changed_by_someone_else'; end if;
   perform insert_payment(p_request_id, p_booking_id, p_amount, p_method, p_reference, p_received_on, me);
 end $$;
 
@@ -71,6 +75,10 @@ begin
   perform lock_days(d);
   select * into b from bookings where id = p_booking_id for update;
   if exists (select 1 from payments where request_id = p_request_id) then return; end if;
+  if p_outcome = 'not_received' and b.status = 'expired' and b.reference_checked_at is not null
+    and not exists (select 1 from payments where booking_id = b.id) then
+    return;
+  end if;
   if b.status <> 'expired' or b.reference_sent_at is null or b.reference_checked_at is not null then
     raise exception 'already_checked';
   end if;

@@ -44,6 +44,13 @@ describe('one booking at a time', () => {
       'missing_request_id',
     ))
   test('a blank name is refused', async () => expect(await why(book({ name: '  ' }))).toBe('name_required'))
+  test.each(['\t\n', '\u00a0 '])('a name of only spaces (%j) is refused', async (name) =>
+    expect(await why(book({ name }))).toBe('name_required'))
+  test('a name is tidied, and one over 100 letters is refused', async () => {
+    await book({ name: '  Ana\n  Reyes ' })
+    expect(await q('select customer_name from bookings')).toEqual([{ customer_name: 'Ana Reyes' }])
+    expect(await why(book({ name: 'a'.repeat(101), mobile: mobile(2) }))).toBe('too_long')
+  })
   test('a court switched off, or one that does not exist, is refused', async () => {
     await q('update courts set is_active = false where id = 2')
     expect(await why(book({ court: 2 }))).toBe('court_not_available')
@@ -62,6 +69,11 @@ describe('one booking at a time', () => {
 })
 
 describe('holds that run out', () => {
+  test('a hold ends at its start time when that comes first', async () => {
+    await q('update settings set open_hour = 0, hold_minutes = 1440')
+    const { held_until } = await book({ start: 0, end: 1 })
+    expect(new Date(held_until).toISOString()).toBe(new Date(`${day(1)}T00:00:00+08:00`).toISOString())
+  })
   test('the slot shows as open and can be rebooked', async () => {
     const a = await book()
     await expire(a.code)

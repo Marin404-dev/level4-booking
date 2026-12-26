@@ -69,6 +69,12 @@ test('cancelling works only before paying', async () => {
   expect(await cancel(b.code)).toBe(false)
   expect((await see(b.code)).state).toBe('sent')
 })
+test('a booking staff recorded a payment for cannot be cancelled from the link', async () => {
+  const { code } = await book()
+  await q(`insert into payments (booking_id, amount, method, received_on) select id, 200, 'Cash', play_date from bookings`)
+  expect(await cancel(code)).toBe(false)
+  expect((await see(code)).state).toBe('held')
+})
 test('the private link shows no name or number, and GCash only while held', async () => {
   const { code } = await book({ name: 'Ana Reyes' })
   expect(await see(code)).toMatchObject({

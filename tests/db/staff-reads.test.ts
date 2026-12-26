@@ -39,7 +39,7 @@ describe('the bookings list', () => {
   })
   test.each([
     ['cruz', 1], ['Cruz, Liza', 0], ['100%', 0], ['_', 0], ['\\', 0], ["O'Hara", 0], ['Niño', 0], ['  ', 11],
-    ['0917 555 0101', 1], ['0917', 8], ['+63 917 555 0101', 1], ['5550101', 1], ['555', 0],
+    ['0917 555 0101', 1], ['0917', 8], ['+63 917 555 0101', 1], ['5550101', 1], ['0917-555-0101', 1], ['(0917) 555.0101', 1], ['555', 0], ['-', 0],
   ])('searching %j finds %i', async (query, n) => expect((await list({ query })).totals.count).toBe(n))
   test('finds accented names', async () => {
     await q(`update bookings set customer_name = 'Niño Peña' where customer_name = 'Nico Ramos'`)
@@ -84,6 +84,13 @@ describe('the month', () => {
     const m = await month('2026-12-01')
     expect(m).toMatchObject({ hours_available: 132, hours_booked: 26, expected: 11000 })
     expect(m.by_day[4]).toMatchObject({ date: '2026-12-30', booked: 0, open: 12 })
+  })
+  test('closed hours outside shorter opening hours never go below zero', async () => {
+    await s('select close_hours($1, $2, 9, 21, $3)', [[1, 2], '2027-01-05', 'Repairs'])
+    await q('update settings set close_hour = 17')
+    const m = await month('2027-01-01')
+    expect(m.hours_available).toBe(30 * 16)
+    expect(m.by_day[4]).toMatchObject({ date: '2027-01-05', booked: 0, open: 0 })
   })
   test('a month with no bookings is zeros', async () => {
     const m = await month('2027-01-01')

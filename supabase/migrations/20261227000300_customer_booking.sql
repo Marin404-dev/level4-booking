@@ -67,7 +67,7 @@ begin
   if not found then return false; end if;
   if b.status = 'cancelled' then return true; end if;
   if b.source <> 'online' or b.status <> 'pending' or b.reference_sent_at is not null
-    or is_overdue(b) then
+    or is_overdue(b) or exists (select 1 from payments where booking_id = b.id) then
     return false;
   end if;
   update bookings set status = 'cancelled' where id = b.id;
