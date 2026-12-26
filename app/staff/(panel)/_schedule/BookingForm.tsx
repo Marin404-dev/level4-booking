@@ -3,7 +3,7 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { PanelHead } from '@/components/SidePanel'
 import { Alert, Button, cn, Field, Group, inputClass, Segmented, TextButton } from '@/components/ui'
-import { checkBooking } from '@/lib/booking-check'
+import { checkBooking, hasNoLimit } from '@/lib/booking-check'
 import type { BookingRow, BookingStatus, Court, Payment, Settings } from '@/lib/db/staff-types'
 import { normalizeMobile, showMobile } from '@/lib/mobile'
 import { peso } from '@/lib/money'
@@ -72,7 +72,8 @@ export function BookingForm({ editing, saved, slot, day, rows, courts, settings,
   const maxHours = settings.max_hours_per_day
   const problem = checkBooking(f, { rows: dayRows, courts, maxHours, editing })
   const total = hoursUsed(dayRows, normalizeMobile(f.mobile), editing?.id) + Math.max(0, f.end - f.start)
-  const over = total > maxHours
+  const noLimit = hasNoLimit(f.mobile, editing)
+  const over = !noLimit && total > maxHours
 
   const auto = priceFor(f.start, f.end, settings)
   const sameHours = editing && !editing.is_special_price && f.start === editing.start_hour && f.end === editing.end_hour
@@ -81,7 +82,7 @@ export function BookingForm({ editing, saved, slot, day, rows, courts, settings,
   const due = f.special ? Number(f.price) : normal
   const paid = payments.reduce((sum, p) => sum + (p.kind === 'in' ? 1 : -1) * Number(p.amount), saved.reduce((sum, p) => sum + p.amount, 0))
 
-  const mobileOk = normalizeMobile(f.mobile) !== null || (editing?.source === 'import' && !f.mobile.trim())
+  const mobileOk = normalizeMobile(f.mobile) !== null || noLimit
   const ready = !problem && f.name.trim() !== '' && mobileOk && (!f.special || f.price !== '') && payments.every((p) => Number(p.amount) > 0)
 
   function save() {
@@ -136,14 +137,14 @@ export function BookingForm({ editing, saved, slot, day, rows, courts, settings,
           </Field>
         </Group>
         <div className={cn('flex items-center gap-2.5 px-1 text-[15px] font-medium', over ? 'text-danger' : 'text-muted')}>
-          {maxHours <= 6 && (
+          {maxHours <= 6 && !noLimit && (
             <span aria-hidden="true" className="flex gap-[5px]">
               {Array.from({ length: maxHours }, (_, i) => (
                 <span key={i} className={cn('size-[13px] rounded-full', over ? 'bg-danger' : i < total ? 'bg-ball' : 'bg-disabled')} />
               ))}
             </span>
           )}
-          {over ? `${total} hours this day, limit is ${maxHours}` : `${total} of ${maxHours} hours this day`}
+          {noLimit ? 'No mobile number, so there is no daily limit' : over ? `${total} hours this day, limit is ${maxHours}` : `${total} of ${maxHours} hours this day`}
         </div>
       </div>
       {problem && <Alert title={problem.title}>{problem.text}</Alert>}

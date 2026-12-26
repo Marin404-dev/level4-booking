@@ -338,3 +338,16 @@ test('a payment can’t be dated after today', async ({ staffPage: page }) => {
   await expect(panel(page).getByLabel('Received')).toBeVisible()
   expect(await paid('Marco Santos')).toHaveLength(1)
 })
+
+test('an imported booking without a number can move to another day', async ({ staffPage: page }) => {
+  const [{ id }] = await q(
+    `insert into bookings (court_id, play_date, start_hour, end_hour, customer_name, status, amount_due, source)
+     values (2, '2026-12-28', 9, 13, 'Dan Ong', 'confirmed', 1600, 'import') returning id`,
+  )
+  await page.goto(`/staff?day=2026-12-28&edit=${id}`)
+  await panel(page).getByLabel('Date').fill('2026-12-29')
+  await expect(panel(page)).toContainText('No mobile number, so there is no daily limit')
+  await saveButton(page).click()
+  await expect(page.getByRole('status')).toHaveText('Booking updated')
+  expect(await booked('Dan Ong')).toMatchObject([{ play_date: '2026-12-29', start_hour: 9, end_hour: 13, mobile: null }])
+})
