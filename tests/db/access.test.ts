@@ -7,7 +7,7 @@ const TABLES = ['courts', 'bookings', 'payments', 'settings', 'staff']
 // Later tasks add their functions here. Nothing else may be callable.
 const GRANTS: Record<Role, string[]> = {
   anon: [],
-  authenticated: ['is_staff'],
+  authenticated: ['cancel_booking', 'close_hours', 'is_staff', 'reopen_hours', 'save_booking'],
   service_role: ['book_online', 'cancel_online_booking', 'customer_booking', 'public_info', 'submit_reference', 'taken_hours'],
 }
 

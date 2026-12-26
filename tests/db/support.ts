@@ -87,3 +87,30 @@ export const book = (o: Partial<BookInput> = {}): Promise<Held> =>
     o.name ?? 'Test',
     o.mobile ?? mobile(1),
   ]).then((r) => r[0])
+
+export type SaveInput = {
+  id: number | null; updatedAt: string | null; requestId: string | null
+  court: number; date: string; start: number; end: number
+  name: string; mobile: string; status: string
+  price: number | null; notes: string | null; payments: unknown[]
+}
+
+/** Saves a booking as staff. */
+export const save = (s: Q, o: Partial<SaveInput> = {}): Promise<number> =>
+  s<{ id: number }>('select save_booking($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) id', [
+    o.id ?? null, o.updatedAt ?? null, o.requestId ?? (o.id ? null : randomUUID()),
+    o.court ?? 1, o.date ?? day(1), o.start ?? 9, o.end ?? 12,
+    o.name ?? 'Ana Reyes', o.mobile ?? mobile(1), o.status ?? 'confirmed',
+    o.price ?? null, o.notes ?? null, JSON.stringify(o.payments ?? []),
+  ]).then((r) => r[0].id)
+
+/** Changes only the given fields, the way the booking form does. */
+export async function edit(s: Q, id: number, changes: Partial<SaveInput>): Promise<number> {
+  const [b] = await q('select * from bookings where id = $1', [id])
+  return save(s, {
+    id, updatedAt: b.updated_at, court: b.court_id, date: b.play_date, start: b.start_hour, end: b.end_hour,
+    name: b.customer_name, mobile: b.mobile, status: b.status, notes: b.notes,
+    price: b.is_special_price ? b.amount_due : null,
+    ...changes,
+  })
+}
