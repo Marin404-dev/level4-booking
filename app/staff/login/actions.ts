@@ -12,7 +12,7 @@ export async function signIn(_: SignInState, form: FormData): Promise<SignInStat
   const parsed = input.safeParse(Object.fromEntries(form))
   if (!parsed.success) return { email: '', error: 'Enter your email and password.' }
   const { email, password, next } = parsed.data
-  const db = await staffDb()
+  const db = await staffDb({ signingOut: true })
   const { data, error } = await db.auth.signInWithPassword({ email, password })
   if (error) {
     const wrong = error.status === 400 || error.status === 422
@@ -28,6 +28,6 @@ export async function signIn(_: SignInState, form: FormData): Promise<SignInStat
 
 /** Only this device. The same account may be open on another one. */
 export async function signOut() {
-  await (await staffDb()).auth.signOut({ scope: 'local' })
+  await (await staffDb({ signingOut: true })).auth.signOut({ scope: 'local' })
   redirect('/staff/login')
 }

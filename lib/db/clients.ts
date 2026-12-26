@@ -18,13 +18,16 @@ export const customerDb = (): SupabaseClient<Database> =>
   })
 
 /** The signed-in staff member. New for every request, because it carries their session. */
-export async function staffDb(): Promise<SupabaseClient<Database>> {
+export async function staffDb({ signingOut = false } = {}): Promise<SupabaseClient<Database>> {
   const store = await cookies()
   return createServerClient<Database>(env('SUPABASE_URL'), env('SUPABASE_PUBLISHABLE_KEY'), {
     cookieOptions: sessionCookie,
     cookies: {
       getAll: () => store.getAll(),
       setAll: (all) => {
+        // A login that ran out is left alone. Clearing it here would redraw the page, and a
+        // half-filled form with it. Signing out clears it on purpose.
+        if (!signingOut && all.every(({ value }) => !value)) return
         try {
           all.forEach(({ name, value, options }) => store.set(name, value, options))
         } catch {

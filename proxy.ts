@@ -14,11 +14,14 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next({ request: { headers } })
   }
   let response = next()
+  const isAction = request.headers.has('next-action')
   const supabase = createServerClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
     cookieOptions: sessionCookie,
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (all) => {
+        // A form is being sent. Its own answer says that the login ran out.
+        if (isAction && all.every(({ value }) => !value)) return
         all.forEach(({ name, value }) => request.cookies.set(name, value))
         response = next()
         all.forEach(({ name, value, options }) => response.cookies.set(name, value, options))
@@ -27,7 +30,6 @@ export async function proxy(request: NextRequest) {
   })
   const { data } = await supabase.auth.getClaims()
 
-  const isAction = request.headers.has('next-action')
   if (!data?.claims && !isAction && !request.nextUrl.pathname.startsWith('/staff/login')) {
     const login = new URL('/staff/login', request.url)
     login.searchParams.set('next', path)

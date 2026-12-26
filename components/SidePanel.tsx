@@ -1,5 +1,6 @@
 'use client'
-import { useEffect, useRef, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react'
+import { useRouter } from 'next/navigation'
+import { createContext, useContext, useEffect, useRef, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react'
 import { cn } from './ui'
 
 const WIDE = '(min-width: 1024px)'
@@ -9,6 +10,10 @@ const subscribe = (onChange: () => void) => {
   return () => query.removeEventListener('change', onChange)
 }
 export const useIsWide = () => useSyncExternalStore(subscribe, () => matchMedia(WIDE).matches, () => true)
+
+const Close = createContext<() => void>(() => {})
+/** Closes the panel this is in. */
+export const useClosePanel = () => useContext(Close)
 
 const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled)'
 
@@ -38,9 +43,21 @@ export function SidePanel({ open, label, onClose, idle, children }: {
     }
   }, [asSheet])
 
-  function onKeyDown(e: KeyboardEvent) {
+  // Escape closes it from anywhere on the page.
+  const close = useRef(onClose)
+  useEffect(() => {
+    close.current = onClose
+  })
+  useEffect(() => {
     if (!open) return
-    if (e.key === 'Escape') onClose()
+    const onEscape = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) close.current()
+    }
+    document.addEventListener('keydown', onEscape)
+    return () => document.removeEventListener('keydown', onEscape)
+  }, [open])
+
+  function onKeyDown(e: KeyboardEvent) {
     if (e.key !== 'Tab' || !asSheet || !panel.current) return
     const all = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)]
     const [first, last] = [all[0], all.at(-1)]
@@ -70,18 +87,20 @@ export function SidePanel({ open, label, onClose, idle, children }: {
           'max-lg:animate-rise max-lg:overflow-y-auto max-lg:rounded-t-[28px] max-lg:bg-page max-lg:px-5 max-lg:pt-[22px] max-lg:pb-[max(26px,env(safe-area-inset-bottom))]',
         )}
       >
-        {open ? children : idle}
+        {open ? <Close value={onClose}>{children}</Close> : idle}
       </section>
     </div>
   )
 }
 
-export function PanelHead({ title, extra, onClose, children }: {
-  title: string
-  extra?: ReactNode
-  onClose: () => void
-  children?: ReactNode
-}) {
+/** A side panel whose open state lives in the address, so Back closes it. */
+export function UrlPanel({ closeHref, ...panel }: { open: boolean; label: string; closeHref: string; idle?: ReactNode; children?: ReactNode }) {
+  const router = useRouter()
+  return <SidePanel {...panel} onClose={() => router.push(closeHref, { scroll: false })} />
+}
+
+export function PanelHead({ title, extra, children }: { title: string; extra?: ReactNode; children?: ReactNode }) {
+  const onClose = useClosePanel()
   return (
     <div className="flex items-start justify-between gap-3">
       <div className="flex min-w-0 flex-col gap-[3px] text-base text-muted">

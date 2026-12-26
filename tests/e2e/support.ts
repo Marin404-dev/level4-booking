@@ -51,13 +51,20 @@ export async function signIn(page: Page) {
 }
 
 /** A test that starts signed in, with empty tables. */
-export const test = base.extend<{ staffPage: Page }>({
+export const test = base.extend<{ staffPage: Page; emptied: void }>({
+  // A fixture, not beforeEach: a hook in this shared file would run only for the first test file.
+  emptied: [
+    async ({}, provide) => {
+      await resetData()
+      await provide()
+    },
+    { auto: true },
+  ],
   staffPage: async ({ page }, provide) => {
     await signIn(page)
     await provide(page)
   },
 })
-test.beforeEach(resetData)
 
 export const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 1024
 /** Nothing may stick out sideways. */
