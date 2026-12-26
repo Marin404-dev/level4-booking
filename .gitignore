@@ -2,4 +2,21 @@ node_modules/
 .env*
 !.env.example
 .next/
+out/
+build/
+next-env.d.ts
+*.tsbuildinfo
+.vercel
+.DS_Store
+npm-debug.log*
+
+# customer data never goes into the repository
 *.csv
+
+# tests
+/coverage/
+/playwright-report/
+/test-results/
+
+# local tools
+.superpowers/
