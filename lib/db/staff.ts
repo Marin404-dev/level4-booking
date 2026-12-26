@@ -1,7 +1,7 @@
 import 'server-only'
 import { call, report } from './call'
 import { staffDb } from './clients'
-import type { BookingFilters, BookingRow, Court, MonthSummary, NewPayment, SaveBooking, Settings, Totals } from './staff-types'
+import type { BookingFilters, BookingRow, Court, MonthSummary, NewPayment, ReferenceUse, SaveBooking, Settings, Totals } from './staff-types'
 
 const run = async <T>(fn: Parameters<typeof call>[1], args?: Record<string, unknown>) => call<T>(await staffDb(), fn, args)
 
@@ -33,6 +33,9 @@ export async function getPayments(bookingId: number) {
   if (error) throw report(error, 'payments')
   return data
 }
+
+export const referenceUses = (reference: string, bookingId: number | null, requestId: string | null) =>
+  run<ReferenceUse[]>('reference_uses', { p_reference: reference, p_booking_id: bookingId, p_request_id: requestId })
 
 export const listBookings = (f: BookingFilters) =>
   run<{ rows: BookingRow[]; totals: Totals }>('list_bookings', {

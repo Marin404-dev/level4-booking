@@ -176,6 +176,14 @@ describe('other payments', () => {
     expect(await why(add(s, id, 400, 'Cash', requestId))).toBe('ok')
     expect((await row(id)).paid).toBe(400)
   })
+  test('the day received can be earlier, never later than today', async () => {
+    const s = await staff()
+    const id = await save(s)
+    const on = (date: string) => s('select add_payment($1, $2, 100, $3, null, $4)', [randomUUID(), id, 'Cash', date])
+    expect(await why(on(day(-5)))).toBe('ok')
+    expect(await why(on(day(1)))).toBe('future_payment')
+    expect(await q('select received_on from payments')).toEqual([{ received_on: day(-5) }])
+  })
   test('zero, an unknown method and an unknown booking are refused', async () => {
     const s = await staff()
     const id = await save(s)
@@ -205,4 +213,48 @@ test('visitors and people who are not staff get nothing', async () => {
   expect(await why(confirm(s, id, { amount: 900 }))).toBe('not_staff')
   expect(await why(add(s, id, 900))).toBe('not_staff')
   expect(await why(settle(s, id, 'refunded'))).toBe('not_staff')
+  expect(await why(s('select * from reference_uses($1, null, null)', ['4012334588712']))).toBe('not_staff')
+})
+
+describe('a reference used before', () => {
+  const REF = '4012334588712'
+  const uses = async (s: Q, reference: string, o: { id?: number; requestId?: string } = {}) =>
+    (await s('select * from reference_uses($1, $2, $3)', [reference, o.id ?? null, o.requestId ?? null])).map((u) => u.customer_name)
+  const pay = (s: Q, id: number, reference: string, amount = 100) =>
+    s('select add_payment($1, $2, $3, $4, $5, $6)', [randomUUID(), id, amount, 'GCash', reference, day(0)])
+
+  test('is found on other bookings, however it was typed', async () => {
+    const s = await staff()
+    const id = await save(s)
+    await pay(s, id, 'Ref No. 4012 334 588712')
+    expect(await uses(s, REF)).toEqual(['Ana Reyes'])
+    expect(await uses(s, ' 4012-334-588712 ')).toEqual(['Ana Reyes'])
+    expect(await uses(s, REF, { id })).toEqual([]) // the same booking is no surprise
+    expect(await uses(s, '4012334588713')).toEqual([])
+  })
+  test('is found when a customer sent it and nobody recorded it yet', async () => {
+    const s = await staff()
+    const id = await sentBooking()
+    expect(await uses(s, REF)).toHaveLength(1)
+    expect(await uses(s, REF, { id })).toEqual([])
+  })
+  test('one booking is named once', async () => {
+    const s = await staff()
+    const id = await save(s)
+    await pay(s, id, REF)
+    await pay(s, id, REF, -100)
+    expect(await uses(s, REF)).toEqual(['Ana Reyes'])
+  })
+  test('trying a new booking again doesn’t find itself', async () => {
+    const s = await staff()
+    const requestId = randomUUID()
+    await pay(s, await save(s, { requestId }), REF)
+    expect(await uses(s, REF, { requestId })).toEqual([])
+  })
+  test('short numbers and words are not references', async () => {
+    const s = await staff()
+    await pay(s, await save(s), 'paid 500')
+    expect(await uses(s, 'paid 500')).toEqual([])
+    expect(await uses(s, '')).toEqual([])
+  })
 })

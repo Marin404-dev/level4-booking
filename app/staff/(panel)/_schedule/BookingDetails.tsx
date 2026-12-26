@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { PanelHead, useClosePanel } from '@/components/SidePanel'
 import { StatusChip } from '@/components/StatusChip'
 import { Button, buttonClass, cn, Field, Group } from '@/components/ui'
-import type { BookingRow, Payment } from '@/lib/db/staff-types'
+import type { BookingRow, Payment, ReferenceUse } from '@/lib/db/staff-types'
 import { showMobile } from '@/lib/mobile'
 import { peso } from '@/lib/money'
 import { isActive } from '@/lib/schedule'
@@ -12,10 +12,11 @@ import { dayHref } from '@/lib/staff-links'
 import { formatDayLong, formatDayShort, formatDeadline, formatRange } from '@/lib/time'
 import { cancelBookingAction, reopenHoursAction } from './actions'
 import { PaymentForm } from './PaymentForm'
+import { UsedBefore } from './ReferenceWarning'
 import { Refusal } from './Refusal'
 import { useAct } from './useAct'
 
-type Props = { booking: BookingRow; payments: Payment[]; used: number; maxHours: number; methods: string[]; today: string }
+type Props = { booking: BookingRow; payments: Payment[]; used: number; maxHours: number; methods: string[]; today: string; uses: ReferenceUse[] }
 
 export function BookingDetails(props: Props) {
   return props.booking.kind === 'closure' ? <ClosedHours booking={props.booking} /> : <Details {...props} />
@@ -28,7 +29,7 @@ const When = ({ b }: { b: BookingRow }) => (
   </>
 )
 
-function Details({ booking: b, payments, used, maxHours, methods, today }: Props) {
+function Details({ booking: b, payments, used, maxHours, methods, today, uses }: Props) {
   const [step, setStep] = useState<'details' | 'cancel' | 'pay'>('details')
   const back = () => setStep('details')
   if (step === 'cancel') return <CancelBooking booking={b} onKeep={back} />
@@ -69,6 +70,7 @@ function Details({ booking: b, payments, used, maxHours, methods, today }: Props
           <span>{b.to_check && b.reference_sent_at ? `Sent ${formatDeadline(b.reference_sent_at)}. Check GCash first.` : 'Checked in GCash.'}</span>
         </div>
       )}
+      <UsedBefore uses={uses} />
       {!b.to_check && (isActive(b) || b.paid !== 0) && <Button look="soft" onClick={() => setStep('pay')}>Add a payment</Button>}
       {isActive(b) && (
         <div className="grid grid-cols-2 gap-2.5">

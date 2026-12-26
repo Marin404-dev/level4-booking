@@ -14,13 +14,15 @@ import { dayHref } from '@/lib/staff-links'
 import { formatDayShort } from '@/lib/time'
 import { saveBookingAction } from './actions'
 import { AddOrClose } from './AddOrClose'
+import { DayBox } from './DayBox'
 import { HourFields } from './HourFields'
 import { MethodSelect } from './PaymentForm'
+import { ReferenceWarning, useSeenReferences } from './ReferenceWarning'
 import { Refusal } from './Refusal'
 import { useAct } from './useAct'
 import { useDayRows } from './useDayRows'
 
-type NewPayment = { requestId: string; kind: 'in' | 'out'; amount: string; method: string; reference: string }
+type NewPayment = { requestId: string; kind: 'in' | 'out'; amount: string; method: string; reference: string; received: string }
 const digits = (text: string) => text.replace(/\D/g, '').slice(0, 6)
 
 export function BookingForm({ editing, saved, slot, day, rows, courts, settings, today }: {
@@ -50,6 +52,7 @@ export function BookingForm({ editing, saved, slot, day, rows, courts, settings,
   })
   const { rowsOf, load } = useDayRows(day, rows, f.day)
   const [payments, setPayments] = useState<NewPayment[]>([])
+  const { seen, see } = useSeenReferences()
   const set = (change: Partial<typeof f>) => {
     clear()
     setF((old) => ({ ...old, ...change }))
@@ -94,9 +97,10 @@ export function BookingForm({ editing, saved, slot, day, rows, courts, settings,
           notes: f.notes.trim() || null,
           payments: payments.map((p) => ({
             requestId: p.requestId, amount: (p.kind === 'in' ? 1 : -1) * Number(p.amount), method: p.method,
-            reference: p.reference || null, receivedOn: today,
+            reference: p.reference || null, receivedOn: p.received,
           })),
-        }).then(async (result) => {
+        }, seen).then(async (result) => {
+          if (!result.ok && result.code === 'reference_used') payments.forEach((p) => see(p.reference))
           // Someone else was faster. Load the day again, so the warning can name them.
           if (!result.ok && (result.code === 'slot_taken' || result.code === 'daily_limit_reached')) await load(f.day)
           return result
@@ -186,14 +190,18 @@ export function BookingForm({ editing, saved, slot, day, rows, courts, settings,
             <Field label="Reference" htmlFor={`reference-${i}`}>
               <input id={`reference-${i}`} maxLength={100} value={p.reference} onChange={(e) => setPayment(i, { reference: e.target.value })} placeholder="Optional" className={inputClass} />
             </Field>
+            <Field label={p.kind === 'out' ? 'Returned' : 'Received'} htmlFor={`received-${i}`}>
+              <DayBox id={`received-${i}`} value={p.received} max={today} onChange={(received) => setPayment(i, { received })} />
+            </Field>
           </Group>
+          {p.kind === 'in' && <ReferenceWarning reference={p.reference} bookingId={editing?.id} requestId={editing ? null : requestId} onSeen={see} />}
           <TextButton className="self-start text-[15px]" onClick={() => setPayments((all) => all.filter((_, at) => at !== i))}>Remove this payment</TextButton>
         </div>
       ))}
       {payments.length > 0 && <p className="px-1 text-muted">{due > paid ? `${peso(due - paid)} will still be owed.` : 'Paid in full.'}</p>}
       <Button
         look="soft"
-        onClick={() => setPayments((all) => [...all, { requestId: newId(), kind: 'in', amount: all.length ? '' : String(Math.max(0, due - paid) || ''), method: settings.payment_methods[0], reference: '' }])}
+        onClick={() => setPayments((all) => [...all, { requestId: newId(), kind: 'in', amount: all.length ? '' : String(Math.max(0, due - paid) || ''), method: settings.payment_methods[0], reference: '', received: today }])}
       >
         {payments.length ? 'Add another payment' : 'Add a payment'}
       </Button>

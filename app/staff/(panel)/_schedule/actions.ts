@@ -1,7 +1,9 @@
 'use server'
 import { z } from 'zod'
 import { staffAction } from '@/lib/db/act'
-import { addPayment, cancelBooking, closeHours, getDay, reopenHours, saveBooking } from '@/lib/db/staff'
+import { BookingError } from '@/lib/db/errors'
+import { addPayment, cancelBooking, closeHours, getDay, referenceUses, reopenHours, saveBooking } from '@/lib/db/staff'
+import { referenceDigits } from '@/lib/reference'
 import { isDay } from '@/lib/time'
 
 const id = z.number().int().positive()
@@ -34,16 +36,43 @@ const booking = z.object({
 })
 export type BookingInput = z.infer<typeof booking>
 
-export async function saveBookingAction(input: BookingInput) {
-  return staffAction(async () => ({ id: await saveBooking(booking.parse(input)) }))
+const references = z.array(z.string().max(100)).max(50)
+
+/** Stops a save once when its reference is on another booking, unless staff already saw that warning. */
+async function warnOfUsed(payments: z.infer<typeof payment>[], seen: string[], bookingId: number | null, requestId: string | null) {
+  for (const { amount, reference } of payments) {
+    const digits = referenceDigits(reference ?? '')
+    if (amount < 0 || !digits || seen.includes(digits)) continue
+    if ((await referenceUses(digits, bookingId, requestId)).length) throw new BookingError('reference_used')
+  }
+}
+
+export async function saveBookingAction(input: BookingInput, seenReferences: string[]) {
+  return staffAction(async () => {
+    const b = booking.parse(input)
+    await warnOfUsed(b.payments, references.parse(seenReferences), b.id, b.requestId)
+    return { id: await saveBooking(b) }
+  })
 }
 
 export async function cancelBookingAction(bookingId: number, updatedAt: string) {
   return staffAction(() => cancelBooking(id.parse(bookingId), version.parse(updatedAt)))
 }
 
-export async function addPaymentAction(bookingId: number, input: z.infer<typeof payment>) {
-  return staffAction(() => addPayment(id.parse(bookingId), payment.parse(input)))
+export async function addPaymentAction(bookingId: number, input: z.infer<typeof payment>, seenReferences: string[]) {
+  return staffAction(async () => {
+    const p = payment.parse(input)
+    await warnOfUsed([p], references.parse(seenReferences), id.parse(bookingId), null)
+    await addPayment(bookingId, p)
+  })
+}
+
+/** Other bookings with this reference, so a form can warn while someone types. */
+export async function referenceUsesAction(reference: string, bookingId: number | null, requestId: string | null) {
+  return staffAction(
+    () => referenceUses(z.string().max(100).parse(reference), id.nullable().parse(bookingId), z.uuid().nullable().parse(requestId)),
+    { quiet: true },
+  )
 }
 
 const closing = z.object({ courts: z.array(id).min(1).max(20), day, start: hour, end: hour, reason: z.string().max(5000) })

@@ -67,6 +67,8 @@ test('more matches than rows says so, with full totals', async ({ staffPage: pag
 })
 
 test('nonsense in the address shows the usual list', async ({ staffPage: page }) => {
+  // In two days, whatever today is.
+  await q(`update bookings set play_date = (now() at time zone 'Asia/Manila')::date + 2 where customer_name = 'Tess Aquino'`)
   await page.goto('/staff/bookings?from=tomorrow&to=&show=everything&q=')
   await expect(page.getByRole('heading', { name: 'Bookings' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Tess Aquino' }).filter({ visible: true })).toBeVisible()

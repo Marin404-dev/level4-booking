@@ -22,6 +22,10 @@ export type Settings = {
 }
 export type SettingsInput = Partial<Settings>
 export type Payment = { id: number; amount: number; method: string; reference_no: string | null; received_on: string }
+/** Another booking that carries the same GCash reference. */
+export type ReferenceUse = {
+  booking_id: number; customer_name: string; court_name: string; play_date: string; start_hour: number; end_hour: number
+}
 export type NewPayment = { requestId: string; amount: number; method: string; reference: string | null; receivedOn: string }
 export type SaveBooking = {
   id: number | null; updatedAt: string | null; requestId: string | null

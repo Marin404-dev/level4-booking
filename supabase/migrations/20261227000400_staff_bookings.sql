@@ -16,6 +16,7 @@ begin
   if not exists (select 1 from settings where p_method = any (payment_methods)) then
     raise exception 'invalid_method';
   end if;
+  if p_received_on > (now() at time zone 'Asia/Manila')::date then raise exception 'future_payment'; end if;
   insert into payments (request_id, booking_id, amount, method, reference_no, received_on, created_by)
     values (p_request_id, p_booking_id, p_amount, p_method, nullif(btrim(p_reference), ''),
             coalesce(p_received_on, (now() at time zone 'Asia/Manila')::date), p_by);

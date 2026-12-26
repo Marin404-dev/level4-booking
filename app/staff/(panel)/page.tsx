@@ -3,7 +3,7 @@ import { RefreshOnReturn } from '@/components/RefreshOnReturn'
 import { UrlPanel } from '@/components/SidePanel'
 import { Figure } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
-import { getCourts, getDay, getPayments, getSettings } from '@/lib/db/staff'
+import { getCourts, getDay, getPayments, getSettings, referenceUses } from '@/lib/db/staff'
 import type { Court } from '@/lib/db/staff-types'
 import { peso } from '@/lib/money'
 import { dayTotals, hoursUsed } from '@/lib/schedule'
@@ -40,7 +40,10 @@ export default async function SchedulePage({ searchParams }: PageProps<'/staff'>
   const adding = typeof params.add === 'string' && !booking
   const closing = params.close !== undefined && !booking && !adding
   const slot = readSlot(params.add, courts, settings.open_hour)
-  const payments = booking ? await getPayments(booking.id) : []
+  const [payments, uses] = await Promise.all([
+    booking ? getPayments(booking.id) : [],
+    booking?.gcash_reference ? referenceUses(booking.gcash_reference, booking.id, null) : [],
+  ])
   // Courts that are switched off stay in view while they still have something on them.
   const shown = courts.filter((c) => c.is_active || rows.some((b) => b.court_id === c.id))
   const totals = dayTotals(rows, settings.open_hour, settings.close_hour, courts.filter((c) => c.is_active).length)
@@ -83,6 +86,7 @@ export default async function SchedulePage({ searchParams }: PageProps<'/staff'>
               key={booking.id}
               booking={booking}
               payments={payments}
+              uses={uses}
               used={hoursUsed(rows, booking.mobile)}
               maxHours={settings.max_hours_per_day}
               methods={settings.payment_methods}

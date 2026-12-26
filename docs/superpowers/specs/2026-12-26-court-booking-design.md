@@ -165,8 +165,9 @@ The rules match the Google Sheet, with these additions: customers book online, d
 - **Online window:** from the next full hour up to 14 days ahead. Staff can book any date, including past ones.
 - **Price:** ₱400 an hour before 6 PM and ₱500 from 6 PM, so 5 PM to 7 PM costs ₱900. Staff can type a special price.
 - **Rate changes:** the amount is saved with each booking, so a new rate never changes old bookings. Changing a booking’s hours works out a new price at today’s rates, unless staff typed a special price.
-- **Payments:** one booking can have several, such as a ₱200 GCash deposit and ₱300 cash. Each has an amount, method, reference number and date received.
+- **Payments:** one booking can have several, such as a ₱200 GCash deposit and ₱300 cash. Each has an amount, method, reference number and date received. The date starts as today and can be earlier, never later.
 - **Payment label:** Unpaid, Partial or Paid, worked out from the payments.
+- **Same reference twice:** staff see a warning that names the other booking when a GCash reference is already on one. They can still save, because one payment can cover two bookings.
 - **Refunds:** recorded as a negative payment, so the history stays complete. Payments are never edited or deleted, so a typing mistake is corrected the same way.
 - **No-show:** the full amount stays owed.
 - **Income:** counted on the day of play, as in the sheet.

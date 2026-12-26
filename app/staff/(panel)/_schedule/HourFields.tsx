@@ -1,34 +1,8 @@
-import { useEffect, useRef } from 'react'
 import { Field, inputClass } from '@/components/ui'
-import { formatHour, isDay } from '@/lib/time'
+import { formatHour } from '@/lib/time'
+import { DayBox } from './DayBox'
 
 type Slot = { day: string; start: number; end: number }
-
-/**
- * A date box that keeps what is being typed. If React wrote the last whole date back after each key, the next
- * digits would land in the wrong place and pick another day.
- */
-function DayBox({ id, value, onChange }: { id: string; value: string; onChange: (day: string) => void }) {
-  const box = useRef<HTMLInputElement>(null)
-  useEffect(() => {
-    if (box.current && box.current !== document.activeElement) box.current.value = value
-  }, [value])
-  return (
-    <input
-      ref={box}
-      id={id}
-      type="date"
-      required
-      min="1000-01-01" // Stops Enter from saving while the year is half typed.
-      defaultValue={value}
-      onChange={(e) => isDay(e.target.value) && onChange(e.target.value)}
-      onBlur={(e) => {
-        if (!isDay(e.target.value)) e.target.value = value
-      }}
-      className={inputClass}
-    />
-  )
-}
 
 /** Date, start and end. The end moves along when the start passes it. */
 export function HourFields({ value, open, close, onChange }: {

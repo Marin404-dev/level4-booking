@@ -196,6 +196,14 @@ isOneToOne: false
 "public_info":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"reference_digits":
+{ Args: { "p_reference": string }; Returns: string
+                           },
+"reference_uses":
+{ Args: { "p_booking_id": number,"p_reference": string,"p_request_id": string }; Returns: {
+              "booking_id": number,"court_name": string,"customer_name": string,"end_hour": number,"play_date": string,"start_hour": number
+            }[]
+                           },
 "release_expired_holds":
 { Args: { "p_date": string }; Returns: undefined
                            },

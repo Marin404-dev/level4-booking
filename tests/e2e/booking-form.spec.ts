@@ -165,11 +165,13 @@ for (const how of ['gone', 'expired'] as const)
   })
 
 const comeBack = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+/** Loses the answer to the next save that carries a name, not to a check while typing. */
+const loseNextSave = (page: Page) => loseNextAnswer(page, 'Rico Valdez')
 /** The next save reaches the server, but its answer never arrives. */
-async function loseNextAnswer(page: Page) {
+async function loseNextAnswer(page: Page, holding = '') {
   let lost = false
   await page.route('**/staff?*', async (route) => {
-    if (lost || route.request().method() !== 'POST') return route.fallback()
+    if (lost || route.request().method() !== 'POST' || !route.request().postData()?.includes(holding)) return route.fallback()
     lost = true
     await route.fetch()
     await route.abort()
@@ -261,4 +263,78 @@ test('a refund starts empty, so one tap can’t give back the wrong amount', asy
   await panel(page).getByRole('button', { name: 'Refund', exact: true }).click()
   await expect(panel(page).getByLabel('Amount')).toHaveValue('')
   await expect(panel(page).getByRole('button', { name: /^Record refund/ })).toBeDisabled()
+})
+
+const REF = '4012 334 588712' // Liza Cruz sent it, without the spaces
+const payMarco = async (page: Page) => {
+  await page.goto(`/staff?day=${DAY}`)
+  await page.getByRole('link', { name: /Marco Santos, Court 1/ }).click()
+  await panel(page).getByRole('button', { name: 'Add a payment' }).click()
+}
+const paid = (name: string) => q('select p.amount, p.reference_no, p.received_on from payments p join bookings b on b.id = p.booking_id where b.customer_name = $1 order by p.id', [name])
+
+test('a reference already on another booking is named, and can still be saved', async ({ staffPage: page }) => {
+  await payMarco(page)
+  await panel(page).getByLabel('Reference').fill(REF)
+  await expect(panel(page)).toContainText('This reference is already on another booking')
+  await expect(panel(page)).toContainText('Liza Cruz, Sat, Dec 26, Court 1, 3 PM to 6 PM')
+  await expectNoSideways(page)
+  await panel(page).getByRole('button', { name: 'Save ₱400' }).click()
+  await expect(page.getByRole('status')).toHaveText('Payment saved')
+  expect(await paid('Marco Santos')).toHaveLength(2)
+  // The other booking shows it too.
+  await page.goto(`/staff?day=${DAY}`)
+  await page.getByRole('link', { name: /Liza Cruz, Court 1/ }).click()
+  await expect(panel(page)).toContainText('Marco Santos, Sat, Dec 26, Court 1, 1 PM to 3 PM')
+})
+
+test('saving before the warning shows asks first', async ({ staffPage: page }) => {
+  await payMarco(page)
+  // Paste and save at once, faster than the check while typing.
+  await page.evaluate(() => {
+    const box = document.querySelector<HTMLInputElement>('#pay-reference')!
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(box, '4012334588712')
+    box.dispatchEvent(new Event('input', { bubbles: true }))
+    box.form!.requestSubmit()
+  })
+  await expect(panel(page).getByRole('alert')).toContainText('already on another booking')
+  expect(await paid('Marco Santos')).toHaveLength(1)
+  await panel(page).getByRole('button', { name: 'Save ₱400' }).click()
+  await expect(page.getByRole('status')).toHaveText('Payment saved')
+})
+
+test('a new reference gives no warning, and trying again doesn’t find itself', async ({ staffPage: page }) => {
+  await add(page)
+  await fill(page, rico)
+  await panel(page).getByRole('button', { name: 'Add a payment' }).click()
+  await panel(page).getByLabel('Reference').fill('5012334588799')
+  await loseNextSave(page)
+  await saveButton(page).click()
+  await expect(panel(page).getByRole('alert')).toContainText('That didn’t go through.')
+  await saveButton(page).click()
+  await expect(page.getByRole('status')).toHaveText('Booking saved')
+  expect(await paid('Rico Valdez')).toHaveLength(1)
+})
+
+test('a payment can be dated to an earlier day', async ({ staffPage: page }) => {
+  await payMarco(page)
+  await panel(page).getByLabel('Received').fill('2026-12-20')
+  await panel(page).getByRole('button', { name: 'Save ₱400' }).click()
+  await expect(panel(page)).toContainText('GCash, Sun, Dec 20')
+  await add(page)
+  await fill(page, rico)
+  await panel(page).getByRole('button', { name: 'Add a payment' }).click()
+  await panel(page).getByLabel('Received').fill('2026-12-21')
+  await saveButton(page).click()
+  await expect(panel(page)).toContainText('GCash, Mon, Dec 21')
+  expect(await paid('Rico Valdez')).toMatchObject([{ received_on: '2026-12-21' }])
+})
+
+test('a payment can’t be dated after today', async ({ staffPage: page }) => {
+  await payMarco(page)
+  await panel(page).getByLabel('Received').fill('2030-01-01')
+  await panel(page).getByRole('button', { name: 'Save ₱400' }).click()
+  await page.waitForTimeout(500)
+  await expect(panel(page).getByLabel('Received')).toBeVisible()
+  expect(await paid('Marco Santos')).toHaveLength(1)
 })

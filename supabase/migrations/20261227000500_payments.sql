@@ -118,6 +118,31 @@ begin
     where id = b.id;
 end $$;
 
+-- Only the digits count, so spaces or a pasted label don't matter. Null when there are too few.
+create function reference_digits(p_reference text) returns text
+language sql immutable set search_path = public, extensions, pg_temp as $$
+  select case when length(d) >= 8 then d end from (select regexp_replace(coalesce(p_reference, ''), '\D', '', 'g') as d) x;
+$$;
+
+-- Other bookings that already carry this GCash reference, recorded by staff or sent by a customer. One
+-- payment can cover two bookings, so this only warns. Leaves out the booking itself, by id or by request.
+create function reference_uses(p_reference text, p_booking_id bigint, p_request_id uuid)
+returns table (booking_id bigint, customer_name text, court_name text, play_date date, start_hour int, end_hour int)
+language plpgsql stable security definer set search_path = public, extensions, pg_temp as $$
+begin
+  perform require_staff();
+  return query
+    select b.id, b.customer_name, c.name, b.play_date, b.start_hour, b.end_hour
+      from bookings b join courts c on c.id = b.court_id
+      where b.kind = 'booking' and b.id is distinct from p_booking_id
+        and (p_request_id is null or b.request_id is distinct from p_request_id)
+        and (reference_digits(b.gcash_reference) = reference_digits(p_reference)
+          or exists (select 1 from payments p
+                       where p.booking_id = b.id and reference_digits(p.reference_no) = reference_digits(p_reference)))
+      order by b.play_date, b.start_hour, b.id limit 5;
+end $$;
+
 grant execute on function
+  reference_uses(text, bigint, uuid),
   add_payment(uuid, bigint, int, text, text, date), confirm_payment(uuid, bigint, int, text, text, date),
   settle_late_payment(uuid, bigint, text, int, text, date) to authenticated;

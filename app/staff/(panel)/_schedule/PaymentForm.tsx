@@ -6,8 +6,10 @@ import { Button, Field, Group, inputClass, Segmented } from '@/components/ui'
 import type { BookingRow } from '@/lib/db/staff-types'
 import { peso } from '@/lib/money'
 import { newId } from '@/lib/new-id'
-import { formatDayShort, formatRange } from '@/lib/time'
+import { formatRange } from '@/lib/time'
 import { addPaymentAction } from './actions'
+import { DayBox } from './DayBox'
+import { ReferenceWarning, useSeenReferences } from './ReferenceWarning'
 import { Refusal } from './Refusal'
 import { useAct } from './useAct'
 
@@ -28,6 +30,8 @@ export function PaymentForm({ booking: b, methods, today, onDone }: { booking: B
   const [amount, setAmount] = useState(b.balance ? String(b.balance) : '')
   const [method, setMethod] = useState(methods[0])
   const [reference, setReference] = useState('')
+  const [received, setReceived] = useState(today)
+  const { seen, see } = useSeenReferences()
   const { act, pending, refusal } = useAct()
   usePauseRefresh()
   /** A refund starts empty: what is still owed is never what to give back. */
@@ -46,7 +50,11 @@ export function PaymentForm({ booking: b, methods, today, onDone }: { booking: B
       onSubmit={(e) => {
         e.preventDefault()
         act(
-          () => addPaymentAction(b.id, { requestId, amount: refund ? -n : n, method, reference: reference || null, receivedOn: today }),
+          () =>
+            addPaymentAction(b.id, { requestId, amount: refund ? -n : n, method, reference: reference || null, receivedOn: received }, seen).then((result) => {
+              if (!result.ok && result.code === 'reference_used') see(reference)
+              return result
+            }),
           { say: refund ? 'Refund recorded' : 'Payment saved', then: onDone },
         )
       }}
@@ -61,8 +69,9 @@ export function PaymentForm({ booking: b, methods, today, onDone }: { booking: B
         <Field label="Reference" htmlFor="pay-reference">
           <input id="pay-reference" value={reference} maxLength={100} onChange={(e) => setReference(e.target.value)} placeholder="Optional" className={inputClass} />
         </Field>
-        <Field label="Received"><span className="px-1">Today, {formatDayShort(today)}</span></Field>
+        <Field label={refund ? 'Returned' : 'Received'} htmlFor="pay-day"><DayBox id="pay-day" value={received} max={today} onChange={setReceived} /></Field>
       </Group>
+      {!refund && <ReferenceWarning reference={reference} bookingId={b.id} onSeen={see} />}
       {!refund && n > 0 && <p className="px-1 text-muted">{left > 0 ? `${peso(left)} will still be owed.` : 'Paid in full.'}</p>}
       <Refusal refusal={refusal} />
       <Button type="submit" disabled={pending || n <= 0}>{refund ? `Record refund of ${peso(n)}` : `Save ${peso(n)}`}</Button>
