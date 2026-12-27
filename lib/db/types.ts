@@ -166,6 +166,9 @@ isOneToOne: false
 "customer_booking":
 { Args: { "p_code": string }; Returns: Json
                            },
+"forget_receipts":
+{ Args: { "p_paths": (string)[] }; Returns: undefined
+                           },
 "import_bookings":
 { Args: { "p_rows": Json }; Returns: number
                            },
@@ -198,6 +201,11 @@ isOneToOne: false
                            },
 "public_info":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"receipts_to_delete":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "path": string
+            }[]
                            },
 "reference_digits":
 { Args: { "p_reference": string }; Returns: string

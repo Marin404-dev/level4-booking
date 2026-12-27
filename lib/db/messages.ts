@@ -19,6 +19,8 @@ const STAFF: Record<BookingErrorCode, string> = {
   online_booking_off: 'Online booking is off.',
   invalid_reference: 'The reference number needs 8 to 20 digits.',
   receipt_required: 'The receipt is missing.',
+  invalid_receipt: 'That file isn’t a picture we can use. Choose the screenshot of your receipt.',
+  too_many_receipts: 'That’s the most pictures one booking can have. Send the last one you added.',
   not_found: 'This booking can’t be found.',
   not_accepted: 'This booking no longer takes a payment.',
   not_staff: 'This account has no staff access.',
