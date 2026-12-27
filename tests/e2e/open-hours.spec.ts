@@ -76,15 +76,13 @@ test('closed hours read Taken, and nothing private reaches the page', async ({ p
   }
 })
 
-for (const on of [false, true])
-  test(`times can't be tapped yet, with online booking ${on ? 'on' : 'off'}`, async ({ page }) => {
-    // Turning it on early must not leave buttons that do nothing. The booking form comes in Stage 4.
-    await q('update settings set online_booking_on = $1', [on])
-    await page.goto(`/?day=${day(1)}`)
-    await expect(page.getByText('Online booking isn’t open yet.')).toBeVisible()
-    await expect(time(page, '9 AM')).toContainText('₱400')
-    await expect(time(page, '9 AM')).toBeDisabled()
-  })
+test('with online booking off, times show but can’t be tapped', async ({ page }) => {
+  await q('update settings set online_booking_on = false')
+  await page.goto(`/?day=${day(1)}`)
+  await expect(page.getByText('Online booking isn’t open yet.')).toBeVisible()
+  await expect(time(page, '9 AM')).toContainText('₱400')
+  await expect(time(page, '9 AM')).toBeDisabled()
+})
 
 test('how to find the court shows what is filled in', async ({ page }) => {
   await page.goto('/')
@@ -107,6 +105,15 @@ test('coming back to the page shows what was booked meanwhile', async ({ page })
   await expect(time(page, '9 AM')).toContainText('₱400')
   await takeBoth(day(1), 9, 10)
   await comeBack(page)
+  await expect(time(page, '9 AM')).toContainText('Taken')
+})
+
+test('a page left open keeps itself fresh', async ({ page }) => {
+  await page.clock.install()
+  await page.goto(`/?day=${day(1)}`)
+  await expect(time(page, '9 AM')).toContainText('₱400')
+  await takeBoth(day(1), 9, 10)
+  await page.clock.fastForward(61_000)
   await expect(time(page, '9 AM')).toContainText('Taken')
 })
 

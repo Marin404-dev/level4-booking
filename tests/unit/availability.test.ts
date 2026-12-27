@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { daysFrom, freeCourts, nextDayWith, startTimes, type Day } from '@/lib/availability'
+import { daysFrom, freeCourts, keepPick, nextDayWith, startTimes, type Day } from '@/lib/availability'
 
 const hoursOf = (court_id: number, play_date: string, start: number, end: number) =>
   Array.from({ length: end - start }, (_, i) => ({ court_id, play_date, hour: start + i }))
@@ -45,4 +45,12 @@ describe('the days customers see', () => {
     const first = (hour: number) => daysFrom(info, [], '2026-12-26', hour)[0].firstHour
     expect([0, 8, 9, 20, 23].map(first)).toEqual([9, 9, 10, 21, 24])
   })
+})
+
+test('a picked time is kept while a court is free, on the same court if possible', () => {
+  expect(keepPick({ start: 14, court: 2 }, empty, 3)).toEqual({ start: 14, court: 2 })
+  expect(keepPick({ start: 14, court: 1 }, today, 1)).toEqual({ start: 14, court: 2 })
+  expect(keepPick({ start: 13, court: 1 }, today, 1)).toBeNull()
+  expect(keepPick({ start: 19, court: 2 }, empty, 3)).toBeNull() // would run past closing
+  expect(keepPick(null, empty, 1)).toBeNull()
 })

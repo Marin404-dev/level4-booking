@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
-  addDays, formatDayLong, formatDayShort, formatDeadline, formatHour, formatRange, formatWeekday, isDay, manilaHour, manilaToday,
+  addDays, formatDayLong, formatDayShort, formatDeadline, formatHour, formatRange, formatWeekday, endOfDay, isDay, manilaHour, manilaToday,
 } from '@/lib/time'
 
 describe('Manila time', () => {
@@ -34,3 +34,5 @@ test('deadlines name the day', () => {
 test('only real dates count as days', () => {
   expect(['2026-12-26', '0002-12-26', '2026-02-30', '26/12/2026', '', undefined, ['2026-12-26']].map(isDay)).toEqual([true, false, false, false, false, false, false])
 })
+
+test('a day ends at midnight in Manila', () => expect(endOfDay('2026-12-31').toISOString()).toBe('2026-12-31T16:00:00.000Z'))
