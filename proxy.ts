@@ -1,12 +1,21 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { sessionCookie } from './lib/db/session'
+import { rememberOpened } from './lib/remember-opened'
+
+/** Runs before the pages it matches, because pages can't set cookies themselves. */
+export async function proxy(request: NextRequest) {
+  if (!request.nextUrl.pathname.startsWith('/b/')) return staffSession(request)
+  const response = NextResponse.next()
+  await rememberOpened(request, response)
+  return response
+}
 
 /**
- * Keeps the staff session fresh, because pages can't set cookies themselves. It sends people who
- * aren't signed in to the sign-in page. Every page and action still checks for itself.
+ * Keeps the staff session fresh. It sends people who aren't signed in to the sign-in page.
+ * Every page and action still checks for itself.
  */
-export async function proxy(request: NextRequest) {
+async function staffSession(request: NextRequest) {
   const path = request.nextUrl.pathname + request.nextUrl.search
   const next = () => {
     const headers = new Headers(request.headers)
@@ -38,4 +47,4 @@ export async function proxy(request: NextRequest) {
   return response
 }
 
-export const config = { matcher: ['/staff', '/staff/:path*'] }
+export const config = { matcher: ['/staff', '/staff/:path*', '/b/:code'] }

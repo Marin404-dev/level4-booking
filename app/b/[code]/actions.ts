@@ -42,7 +42,7 @@ export async function sendReceipt(link: string, typed: string): Promise<Result<'
     const receipt = await latestReceipt(code)
     if (!receipt) throw new BookingError('receipt_required')
     const state = await submitReference(code, reference, receipt)
-    // This may be the customer's phone, after booking on a computer. From here on, this device remembers it too.
+    // Paid from here, so it's their own: this device remembers it, even over another booking.
     const booking = await customerBooking(code)
     if (booking) (await cookies()).set(MY_BOOKING, code, myBookingCookie(booking.play_date))
     refresh()

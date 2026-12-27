@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import jsQR from 'jsqr'
-import type { Page } from '@playwright/test'
-import { book, day, server, staff } from '../db/support'
+import type { Locator, Page } from '@playwright/test'
+import { book, day, mobile, server, staff } from '../db/support'
 import { formatClock, formatDayLong } from '../../lib/time'
 import { expect, expectNoSideways, isPhone, q, test } from './support'
 
@@ -15,6 +15,23 @@ const choose = (page: Page, files: string | { name: string; mimeType: string; bu
 const reference = (page: Page) => page.getByLabel('Reference')
 const send = (page: Page) => page.getByRole('button', { name: 'Send receipt' })
 const card = (page: Page) => page.getByRole('region', { name: 'Your booking' })
+/** The first page's way back to a booking. */
+const mine = (page: Page) => page.locator('a[href^="/b/"]')
+/** What a phone's camera would read from it. */
+async function readQr(code: Locator) {
+  const pixels = await code.locator('svg').evaluate(async (svg) => {
+    const image = new Image()
+    image.src = 'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(svg))
+    await image.decode()
+    const canvas = Object.assign(document.createElement('canvas'), { width: 300, height: 300 })
+    const ink = canvas.getContext('2d')!
+    ink.fillStyle = 'white'
+    ink.fillRect(0, 0, 300, 300)
+    ink.drawImage(image, 20, 20, 260, 260)
+    return [...ink.getImageData(0, 0, 300, 300).data]
+  })
+  return jsQR(new Uint8ClampedArray(pixels), 300, 300)?.data
+}
 const held = async (page: Page, o: Parameters<typeof book>[0] = {}) => {
   const b = await book({ name: 'Rico Valdez', mobile: '0918 555 0142', ...o })
   await page.goto(`/b/${b.code}`)
@@ -51,23 +68,69 @@ test('a slot staff keep without a deadline', async ({ page }) => {
   await expect(page.getByText('in GCash')).toHaveCount(0) // Asking for the full amount again could make them pay twice.
 })
 
-test('the QR code opens this booking, on wide screens only', async ({ page }) => {
-  await held(page)
-  const code = page.getByRole('img', { name: 'QR code of this page' })
-  if (isPhone(page)) return expect(code).toBeHidden()
-  await expect(code).toBeVisible()
-  const pixels = await code.locator('svg').evaluate(async (svg) => {
-    const image = new Image()
-    image.src = 'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(svg))
-    await image.decode()
-    const canvas = Object.assign(document.createElement('canvas'), { width: 300, height: 300 })
-    const ink = canvas.getContext('2d')!
-    ink.fillStyle = 'white'
-    ink.fillRect(0, 0, 300, 300)
-    ink.drawImage(image, 20, 20, 260, 260)
-    return [...ink.getImageData(0, 0, 300, 300).data]
-  })
-  expect(jsQR(new Uint8ClampedArray(pixels), 300, 300)?.data).toBe(page.url())
+test('the QR code opens this booking until it is over, on wide screens only', async ({ page }) => {
+  const { code } = await held(page)
+  const qr = page.getByRole('img', { name: 'QR code of this page' })
+  const look = async (heading: string | RegExp) => {
+    await page.goto(`/b/${code}`)
+    await expect(title(page)).toHaveText(heading)
+    if (isPhone(page)) return expect(qr).toBeHidden()
+    await expect(qr).toBeVisible()
+    expect(await readQr(qr)).toBe(page.url())
+  }
+  await look(/^Pay by/)
+  await sendDirect(code)
+  await look('Payment sent')
+  await set(code, `status = 'confirmed'`)
+  await look('You’re booked')
+  await set(code, `status = 'cancelled'`)
+  await page.goto(`/b/${code}`)
+  await expect(title(page)).toHaveText('This booking was cancelled')
+  await expect(qr).toHaveCount(0)
+})
+
+test('a second device remembers a booking once it opens the link', async ({ page, context }) => {
+  const { code } = await book()
+  await sendDirect(code)
+  await page.goto('/')
+  await expect(mine(page)).toHaveCount(0)
+  await page.goto(`/b/${code.toUpperCase()}`)
+  await expect(title(page)).toHaveText('Payment sent')
+  const cookie = (await context.cookies()).find((c) => c.name === 'l4_booking')
+  expect(cookie).toMatchObject({ value: code, httpOnly: true, sameSite: 'Lax' })
+  expect(Math.abs(cookie!.expires * 1000 - Date.parse(`${day(1)}T16:00:00Z`))).toBeLessThan(5000)
+  await page.goto('/')
+  await expect(mine(page)).toContainText('5 PM to 7 PM')
+  await expect(mine(page)).toHaveAttribute('href', `/b/${code}`)
+})
+
+test('opening a friend’s link keeps your own booking, until yours is over', async ({ page }) => {
+  const own = await book({ start: 9, end: 10 })
+  const friend = await book({ start: 14, end: 15, mobile: mobile(2) })
+  await page.goto(`/b/${own.code}`)
+  await page.goto(`/b/${friend.code}`)
+  await expect(card(page)).toContainText('2 PM to 3 PM')
+  await page.goto('/')
+  await expect(mine(page)).toContainText('9 AM to 10 AM')
+  await set(own.code, `status = 'cancelled'`)
+  await page.goto(`/b/${friend.code}`)
+  await page.goto('/')
+  await expect(mine(page)).toContainText('2 PM to 3 PM')
+})
+
+test('a booking that is over isn’t remembered', async ({ page, context }) => {
+  const { code } = await book()
+  const opens = async (heading: string) => {
+    await page.goto(`/b/${code}`)
+    await expect(title(page)).toHaveText(heading)
+    expect((await context.cookies()).filter((c) => c.name === 'l4_booking')).toEqual([])
+  }
+  await expire(code)
+  await opens('Your hold ran out')
+  await set(code, `status = 'cancelled'`)
+  await opens('This booking was cancelled')
+  await set(code, `status = 'confirmed', play_date = '${day(-1)}'`)
+  await opens('You’re booked')
 })
 
 test('the first page remembers the booking', async ({ page, context }) => {

@@ -15,6 +15,7 @@ import { AddReceipt } from './AddReceipt'
 import { BookingCard } from './BookingCard'
 import { CancelBooking } from './CancelBooking'
 import { CopyButton } from './CopyButton'
+import { OpenOnPhone } from './OpenOnPhone'
 import { PayTo } from './PayTo'
 
 export const metadata: Metadata = { title: 'Your booking', robots: { index: false, follow: false }, referrer: 'no-referrer' }
@@ -52,7 +53,7 @@ export default async function PrivateBookingPage({ params }: PageProps<'/b/[code
   const view = viewOf(booking)
   const paying = state === 'held' && !!booking.hold_expires_at
   const host = sent.get('x-forwarded-host') ?? sent.get('host')
-  const qr = paying ? await qrSvg(`${sent.get('x-forwarded-proto') ?? 'http'}://${host}/b/${code}`) : ''
+  const qr = view.step ? await qrSvg(`${sent.get('x-forwarded-proto') ?? 'http'}://${host}/b/${code}`) : ''
   // Added before, then the page was loaded again, or the answer got lost. If it can't be told, they add it again.
   const adding = paying || state === 'expired'
   const added = adding && (await latestReceipt(code).catch(() => null)) !== null
@@ -91,9 +92,12 @@ export default async function PrivateBookingPage({ params }: PageProps<'/b/[code
             </Group>
           )}
           {view.step && !paying && (
-            <div className="flex flex-col gap-2.5">
-              <CopyButton done="Link copied" className={buttonClass('soft', 'min-h-[54px] text-lg')}>Copy booking link</CopyButton>
-              <p className="text-center text-sm text-muted">Only people with the link can open this booking.</p>
+            <div className="flex flex-col gap-2.5 lg:gap-[22px]">
+              <OpenOnPhone qr={qr} title="Take it with you">Scan to have this booking on your phone at the court.</OpenOnPhone>
+              <div className="flex flex-col gap-2.5">
+                <CopyButton done="Link copied" className={buttonClass('soft', 'min-h-[54px] text-lg')}>Copy booking link</CopyButton>
+                <p className="text-center text-sm text-muted">Only people with the link can open this booking.</p>
+              </div>
             </div>
           )}
           {over && <Link href="/" className={buttonClass('soft', 'min-h-[54px] text-lg')}>See open hours</Link>}

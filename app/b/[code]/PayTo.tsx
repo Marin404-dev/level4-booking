@@ -3,10 +3,11 @@ import type { CustomerBooking } from '@/lib/db/customer'
 import { normalizeMobile, showMobile } from '@/lib/mobile'
 import { peso } from '@/lib/money'
 import { CopyButton } from './CopyButton'
+import { OpenOnPhone } from './OpenOnPhone'
 
 const copy = 'min-h-11 min-w-18 flex-none text-right font-semibold text-link'
 
-/** Step 1: where to send the money, and how much. The QR code moves a booking made on a computer to the phone with GCash. */
+/** Step 1: where to send the money, and how much. The QR code is for the phone with GCash. */
 export function PayTo({ booking: b, qr }: { booking: CustomerBooking; qr: string }) {
   const mobile = normalizeMobile(b.gcash_number ?? '')
   const number = mobile ? showMobile(mobile) : (b.gcash_number ?? '')
@@ -23,13 +24,7 @@ export function PayTo({ booking: b, qr }: { booking: CustomerBooking; qr: string
           <CopyButton text={String(b.amount_due)} label="Copy amount" className={copy}>Copy</CopyButton>
         </div>
       </Group>
-      <div className="flex items-center gap-4 pt-1.5 max-lg:hidden">
-        <div role="img" aria-label="QR code of this page" className="size-[104px] flex-none [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: qr }} />
-        <p className="flex flex-col gap-0.5">
-          <strong className="font-semibold">Easier on your phone?</strong>
-          <span className="text-[15px] text-muted">Scan to open this booking there, then pay and add your receipt.</span>
-        </p>
-      </div>
+      <OpenOnPhone qr={qr} title="Easier on your phone?">Scan to open this booking there, then pay and add your receipt.</OpenOnPhone>
     </section>
   )
 }
