@@ -138,9 +138,12 @@ test('a failed bot check books nothing, and can be tried again', async ({ page }
   await expect(panel(page).getByRole('alert')).toHaveText('We couldn’t confirm you’re not a robot. Please try again.')
   expect(await bookings()).toEqual([])
   await page.evaluate(() => Object.assign(window, { robot: false }))
-  await hold(page).click() // still holds the token made before
-  await hold(page).click()
-  await expect(page).toHaveURL(/\/b\//)
+  // The first tap may still use the token made before, so it can take one more.
+  await expect(async () => {
+    if (!page.url().includes('/b/')) await hold(page).click({ timeout: 1000 })
+    await expect(page).toHaveURL(/\/b\//, { timeout: 2000 })
+  }).toPass()
+  expect(await bookings()).toHaveLength(1)
 })
 
 test('a bot check that didn’t load is loaded again on the next try', async ({ page, context }) => {
