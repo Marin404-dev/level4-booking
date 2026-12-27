@@ -1,9 +1,9 @@
-import { randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { GET } from '@/app/api/receipts/cleanup/route'
-import { hasReceipt, saveReceipt, signReceipt } from '@/lib/receipts/store'
+import { latestReceipt, saveReceipt, signReceipt } from '@/lib/receipts/store'
 import { book, q, server } from './support'
 
 // These go through Supabase's own addresses, so that must be the same local copy as the database.
@@ -15,6 +15,9 @@ const bucket = (db: SupabaseClient = client(SUPABASE_SECRET_KEY)) => db.storage.
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')
 const picture = (bytes: Uint8Array<ArrayBuffer> = PNG as unknown as Uint8Array<ArrayBuffer>, name = 'receipt.jpg') => new File([bytes], name, { type: 'image/jpeg' })
+/** A picture nobody added before. What follows a PNG's end is ignored. */
+const another = () => picture(new Uint8Array(Buffer.concat([PNG, randomBytes(8)])))
+const inFolder = async (code: string) => (await bucket().list(code)).data!.map((f) => `${code}/${f.name}`)
 const exists = async (path: string) => !(await bucket().download(path)).error
 const set = (code: string, sql: string) => q(`update bookings set ${sql} where booking_code = $1`, [code])
 const expire = (code: string) => set(code, `hold_expires_at = now() - interval '1 minute'`)
@@ -25,7 +28,7 @@ describe('adding a receipt', () => {
   test('a picture for a held or expired booking is saved under its code', async () => {
     const { code } = await book()
     const path = await saveReceipt(code, picture())
-    expect(path).toMatch(new RegExp(`^${code}/[0-9a-f-]{36}\\.jpg$`))
+    expect(path).toMatch(new RegExp(`^${code}/[0-9a-f]{32}\\.jpg$`))
     expect(Buffer.from(await (await bucket().download(path)).data!.arrayBuffer())).toEqual(PNG)
     await expire(code)
     expect(await exists(await saveReceipt(code, picture()))).toBe(true)
@@ -48,19 +51,37 @@ describe('adding a receipt', () => {
       await q('truncate bookings cascade')
     }
   })
-  test('a sixth picture is refused', async () => {
+  test('the same picture again is the same file, so a retry costs nothing', async () => {
     const { code } = await book()
-    for (let i = 0; i < 5; i++) await saveReceipt(code, picture())
-    expect(await outcome(saveReceipt(code, picture()))).toBe('too_many_receipts')
+    const first = await saveReceipt(code, picture())
+    const second = await saveReceipt(code, another())
+    expect(await latestReceipt(code)).toBe(second)
+    expect(await saveReceipt(code, picture())).toBe(first)
+    expect(await latestReceipt(code)).toBe(first) // The one the customer added last.
+    expect((await inFolder(code)).sort()).toEqual([first, second].sort())
   })
-  test('only a picture that was really added counts', async () => {
+  test('a sixth picture takes the place of the oldest, so nobody is ever stuck', async () => {
+    const { code } = await book()
+    const paths: string[] = []
+    for (let i = 0; i < 6; i++) paths.push(await saveReceipt(code, another()))
+    expect((await inFolder(code)).sort()).toEqual(paths.slice(1).sort())
+    expect(await latestReceipt(code)).toBe(paths[5])
+  })
+  test('20 tries at most, and the last picture can still be sent', async () => {
     const { code } = await book()
     const path = await saveReceipt(code, picture())
-    expect(await hasReceipt(code, path)).toBe(true)
-    expect(await hasReceipt(code, `${code}/${randomUUID()}.jpg`)).toBe(false)
-    expect(await hasReceipt(randomUUID(), path)).toBe(false)
-    expect(await hasReceipt(code, `${code}/../${path}`)).toBe(false)
+    await set(code, 'receipt_tries = 19')
+    const both = await Promise.all([1, 2].map(() => outcome(saveReceipt(code, picture()))))
+    expect(both.sort()).toEqual(['ok', 'too_many_receipts'])
+    expect(await latestReceipt(code)).toBe(path)
   })
+  test('a code in capitals is the same booking', async () => {
+    const { code } = await book()
+    const path = await saveReceipt(code.toUpperCase(), picture())
+    expect(path.startsWith(`${code}/`)).toBe(true)
+    expect(await latestReceipt(code.toUpperCase())).toBe(path)
+  })
+  test('a booking without a picture has no latest one', async () => expect(await latestReceipt((await book()).code)).toBeNull())
 })
 
 describe('who can open one', () => {
@@ -122,6 +143,16 @@ describe('deleting old receipts', () => {
     expect(paths).toEqual(expect.arrayContaining([old.path, left]))
     expect(paths).not.toContain(recent.path)
     expect(paths).not.toContain(fresh)
+  })
+  test('more old pictures than one answer holds: real receipts first, and all of them go', async () => {
+    vi.stubEnv('CRON_SECRET', 'right')
+    const old = await sent(31, 9)
+    await q(`insert into storage.objects (bucket_id, name, created_at, updated_at)
+             select 'receipts', gen_random_uuid() || '/x.jpg', now() - interval '2 days', now() - interval '2 days' from generate_series(1, 1100)`)
+    expect((await toDelete())[0]).toBe(old.path)
+    expect((await (await cleanup('Bearer right')).json()).deleted).toBeGreaterThanOrEqual(1101)
+    expect(await toDelete()).toEqual([])
+    expect(await exists(old.path)).toBe(false)
   })
   test('the cleanup address needs its password', async () => {
     const { path } = await sent(31, 9)

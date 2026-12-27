@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { staffAction } from '@/lib/db/act'
 import { BookingError } from '@/lib/db/errors'
 import {
-  addPayment, cancelBooking, closeHours, confirmPayment, getDay, receiptPath, referenceUses, reopenHours, saveBooking, settleLatePayment,
+  addPayment, cancelBooking, closeHours, confirmPaidBooking, confirmPayment, getDay, receiptPath, referenceUses, reopenHours, saveBooking, settleLatePayment,
 } from '@/lib/db/staff'
 import { signReceipt } from '@/lib/receipts/store'
 import { referenceDigits } from '@/lib/reference'
@@ -77,6 +77,11 @@ export async function confirmPaymentAction(bookingId: number, input: z.infer<typ
     await warnOfUsed([p], references.parse(seenReferences).map((r) => referenceDigits(r) ?? r), id.parse(bookingId), null)
     await confirmPayment(bookingId, p)
   })
+}
+
+/** The money was recorded before the receipt came. */
+export async function confirmPaidAction(bookingId: number) {
+  return staffAction(() => confirmPaidBooking(id.parse(bookingId)))
 }
 
 const lateOutcome = z.enum(['restore', 'refunded', 'not_received'])

@@ -3,6 +3,8 @@ import { deleteOldReceipts } from '@/lib/receipts/store'
 
 const hash = (text: string) => createHash('sha256').update(text).digest()
 
+export const maxDuration = 60
+
 /** Vercel calls this once a day (vercel.json) and sends CRON_SECRET. */
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET

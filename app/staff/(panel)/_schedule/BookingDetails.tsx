@@ -10,7 +10,7 @@ import { peso } from '@/lib/money'
 import { isActive } from '@/lib/schedule'
 import { dayHref } from '@/lib/staff-links'
 import { formatDayLong, formatDayShort, formatDeadline, formatRange } from '@/lib/time'
-import { cancelBookingAction, reopenHoursAction } from './actions'
+import { cancelBookingAction, confirmPaidAction, reopenHoursAction } from './actions'
 import { ConfirmPayment } from './ConfirmPayment'
 import { LatePayment } from './LatePayment'
 import { PaymentForm } from './PaymentForm'
@@ -93,7 +93,7 @@ function Details({ booking: b, payments, used, maxHours, methods, today, uses, t
       )}
       <UsedBefore uses={uses} />
       {late && <LatePayment booking={b} taken={taken} methods={methods} today={today} />}
-      {b.to_check && !late && <Button onClick={() => setStep('confirm')}>Confirm payment</Button>}
+      {b.to_check && !late && (b.balance > 0 ? <Button onClick={() => setStep('confirm')}>Confirm payment</Button> : <AlreadyPaid booking={b} />)}
       {!b.to_check && (isActive(b) || b.paid !== 0) && <Button look="soft" onClick={() => setStep('pay')}>Add a payment</Button>}
       {isActive(b) && (
         <div className="grid grid-cols-2 gap-2.5">
@@ -102,6 +102,18 @@ function Details({ booking: b, payments, used, maxHours, methods, today, uses, t
         </div>
       )}
     </div>
+  )
+}
+
+/** Staff recorded the money first, and then the receipt came. Asking for the amount again would count it twice. */
+function AlreadyPaid({ booking: b }: { booking: BookingRow }) {
+  const { act, pending, refusal } = useAct()
+  return (
+    <>
+      <p>{b.paid > 0 ? `${peso(b.paid)} is already recorded for this booking.` : 'Nothing is left to pay for this booking.'}</p>
+      <Refusal refusal={refusal} />
+      <Button disabled={pending} onClick={() => act(() => confirmPaidAction(b.id), { say: 'Booking confirmed' })}>Confirm booking</Button>
+    </>
   )
 }
 

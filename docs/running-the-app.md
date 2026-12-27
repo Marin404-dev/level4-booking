@@ -60,7 +60,8 @@ Supabase saves a copy every day and keeps the last 7. Restoring one **replaces e
 2. In Supabase, open [Database, Backups](https://supabase.com/dashboard/project/_/database/backups/scheduled), pick the last copy from before the problem, and restore it.
 3. Check the staff list in [Users](https://supabase.com/dashboard/project/_/auth/users), because someone removed since that copy is back. Remove them again.
 4. Check the GCash number and the rates in Settings, because they went back too.
-5. Check the Schedule for today, then enter what is missing.
+5. Check the receipts. A backup holds the list of pictures, not the pictures themselves: some bookings may point to a receipt that was already deleted, and pictures added since the copy are no longer listed. In Supabase, open Storage, `receipts`, and delete the folders added since that copy. They hold customers' names and numbers.
+6. Check the Schedule for today, then enter what is missing.
 
 For one wrong booking, correct it in the app instead.
 

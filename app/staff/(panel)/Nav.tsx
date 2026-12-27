@@ -4,7 +4,6 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 import { useWhileLooking } from '@/components/RefreshOnReturn'
-import { paymentsToCheckAction } from './actions'
 import { SignOut } from './SignOut'
 
 const ITEMS = [
@@ -23,10 +22,11 @@ function useToCheck(fromPage: number) {
   if (known.fromPage !== fromPage) setKnown({ fromPage, count: fromPage })
   useWhileLooking(async () => {
     try {
-      const result = await paymentsToCheckAction()
-      if (result.ok) setKnown((old) => ({ ...old, count: result.data }))
+      const answer = await fetch('/staff/to-check', { cache: 'no-store', signal: AbortSignal.timeout(10_000) })
+      const { count } = (await answer.json()) as { count?: number }
+      if (typeof count === 'number') setKnown((old) => ({ ...old, count }))
     } catch {
-      // No connection. The next try is a minute away.
+      // No connection, or the login ran out. The next try is a minute away.
     }
   }, 60)
   return known.count

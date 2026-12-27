@@ -16,6 +16,8 @@ test('nothing rather than a wrong number', () => {
   expect(findReference('+63 917 555 0101 Amount 900.00')).toBeNull() // a mobile number
   expect(findReference('0917 555 0101 26')).toBeNull() // a mobile number and a day
   expect(findReference('+63 917 555 0101 9')).toBeNull()
+  expect(findReference('463 917 555 0101')).toBeNull() // the plus read as a 4
+  expect(findReference('639175550101 4')).toBeNull()
   expect(findReference('4012 334 588712 and 5023 118 274406')).toBeNull() // two numbers
   expect(findReference('4012 334 58871')).toBeNull() // a digit is missing
   expect(findReference('4012 334 588712 9')).toBeNull() // or one too many: which 13 are right?

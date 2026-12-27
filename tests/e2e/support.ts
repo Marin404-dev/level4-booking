@@ -50,7 +50,8 @@ export async function signIn(page: Page) {
   session = await page.context().cookies()
 }
 
-/** Cloudflare's widget, without Cloudflare: a new token on every load and reset. `window.robot = true` makes them fail. */
+/** Cloudflare's widget, without Cloudflare: a new token on every load and reset. `window.robot = true` makes them fail, and
+ * `window.askPerson = true` waits for `window.solve()`, like the box to tap. */
 export const stubBotCheck = (context: BrowserContext) =>
   context.route('https://challenges.cloudflare.com/**', (route) =>
     route.fulfill({
@@ -60,6 +61,7 @@ export const stubBotCheck = (context: BrowserContext) =>
         const issue = (id) => setTimeout(() => {
           const w = widgets[id]
           if (!w) return
+          if (window.askPerson) { w.options['before-interactive-callback']?.(); window.solve = () => { window.askPerson = false; issue(id) }; return }
           w.token = (window.robot ? 'bad-' : 'ok-') + crypto.getRandomValues(new Uint32Array(2)).join('')
           w.options.callback?.(w.token)
         }, 50)

@@ -51,6 +51,7 @@ const CUSTOMER: Partial<Record<BookingErrorCode, string>> = {
   online_booking_off: 'Online booking isn’t open right now.',
   receipt_required: 'Add your receipt first.',
   not_accepted: 'This booking can’t take a payment anymore. Please contact us.',
+  too_many_receipts: 'That’s the most pictures one booking can have. Send the last one you added, or contact us.',
 }
 
 export function messageFor(code: BookingErrorCode, who: 'customer' | 'staff', maxHours: number): string {

@@ -258,3 +258,30 @@ describe('a reference used before', () => {
     expect(await uses(s, '')).toEqual([])
   })
 })
+
+describe('a receipt for money staff already recorded', () => {
+  const confirmPaid = (s: Q, id: number) => s('select confirm_paid_booking($1)', [id])
+  test('confirms without a second payment', async () => {
+    const s = await staff()
+    const id = await sentBooking()
+    await add(s, id, 900, 'GCash')
+    expect(await row(id)).toMatchObject({ status: 'pending', to_check: true, balance: 0 })
+    await confirmPaid(s, id)
+    expect(await row(id)).toMatchObject({ status: 'confirmed', to_check: false, paid: 900, balance: 0 })
+    expect(await why(confirmPaid(s, id))).toBe('ok') // The answer to the first try was lost.
+    expect(await payments(id)).toHaveLength(1)
+  })
+  test('only when all of it was recorded', async () => {
+    const s = await staff()
+    const id = await sentBooking()
+    await add(s, id, 500, 'GCash')
+    expect(await why(confirmPaid(s, id))).toBe('invalid_amount')
+    expect((await row(id)).status).toBe('pending')
+  })
+  test('and only for a payment to check, by staff', async () => {
+    const s = await staff()
+    expect(await why(confirmPaid(s, await lateBooking()))).toBe('already_checked')
+    expect(await why(confirmPaid(s, 999))).toBe('not_found')
+    expect(await why(confirmPaid(asRole('authenticated', randomUUID()), 1))).toBe('not_staff')
+  })
+})

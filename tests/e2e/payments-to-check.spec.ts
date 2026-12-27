@@ -193,3 +193,25 @@ test('an online hold shows the day and time it ends', async ({ staffPage: page }
   await open(page, id)
   await expect(panel(page)).toContainText('Held until 1:00 AM tomorrow, then the slot opens again')
 })
+
+test('money recorded before the receipt came is never recorded twice', async ({ staffPage: page }) => {
+  const { id } = await sent()
+  await (await staff())('select add_payment($1, $2, 1200, $3, null, $4)', [randomUUID(), id, 'GCash', day(0)])
+  await page.goto(`/staff?day=${day(1)}`)
+  if (isPhone(page)) await expect(page.getByRole('region', { name: 'Payments to check' })).toContainText('Rico Valdez, already paid')
+  await open(page, id)
+  await expect(panel(page)).toContainText('₱1,200 is already recorded for this booking.')
+  await expect(button(page, 'Confirm payment')).toHaveCount(0)
+  await button(page, 'Confirm booking').click()
+  await expect(page.getByRole('status')).toHaveText('Booking confirmed')
+  expect(await row(id)).toEqual({ status: 'confirmed', paid: 1200, balance: 0, to_check: false })
+  expect(await payments(id)).toHaveLength(1)
+})
+
+test('the count is only for staff', async ({ page, staffPage }) => {
+  await sent()
+  expect(await (await staffPage.request.get('/staff/to-check')).json()).toEqual({ count: 1 })
+  await page.context().clearCookies()
+  const answer = await page.request.get('/staff/to-check', { maxRedirects: 0 })
+  expect(answer.status()).toBe(307)
+})

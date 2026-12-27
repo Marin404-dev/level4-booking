@@ -130,7 +130,8 @@ language sql stable security definer set search_path = public, extensions, pg_te
       and b.play_date between p_from and p_to;
 $$;
 
--- Holds a slot. Sending the same p_request_id again returns the booking already made.
+-- Holds a slot. Sending the same p_request_id again returns the booking already made. If the answer to
+-- the first try was lost and the customer corrected their name or number since, the correction counts.
 create function book_online(
   p_request_id uuid, p_court int, p_date date, p_start int, p_end int, p_name text, p_mobile text
 ) returns table (code uuid, amount int, held_until timestamptz)
@@ -142,6 +143,9 @@ begin
   if p_request_id is null then raise exception 'missing_request_id'; end if;
   perform lock_days(p_date);
 
+  update bookings b set customer_name = clean_name(p_name), mobile = normalize_mobile(p_mobile)
+    where b.request_id = p_request_id and b.status = 'pending' and b.reference_sent_at is null
+      and (b.customer_name, b.mobile) is distinct from (clean_name(p_name), normalize_mobile(p_mobile));
   return query select b.booking_code, b.amount_due, b.hold_expires_at
     from bookings b where b.request_id = p_request_id;
   if found then return; end if;

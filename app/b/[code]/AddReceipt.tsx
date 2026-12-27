@@ -1,5 +1,5 @@
 'use client'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button, Field, Group, inputClass, TextButton } from '@/components/ui'
 import { shrinkImage } from '@/lib/receipts/shrink'
 import { cleanReference } from '@/lib/reference'
@@ -7,6 +7,12 @@ import { addReceipt, sendReceipt } from './actions'
 
 const LOST = 'Your receipt didn’t go through. Check your connection and try again.'
 const NOT_A_PICTURE = 'That file isn’t a picture we can use. Choose the screenshot of your receipt.'
+const NOTES = {
+  '': 'Type the reference number from your receipt.',
+  unread: 'We couldn’t read the number. Type it from your receipt.',
+  read: 'Read from your receipt. Check that it matches.',
+  typed: 'Check that it matches your receipt.',
+}
 type Problem = { text: string; retry?: () => void }
 
 function Paper() {
@@ -19,14 +25,28 @@ function Paper() {
 }
 
 /** Choosing the screenshot, checking its number and sending both. What was filled in survives every failure. */
-export function AddReceipt({ code, title }: { code: string; title: string }) {
+export function AddReceipt({ code, title, added }: {
+  code: string
+  title: string
+  /** A picture is already with us, from before this page was loaded. */
+  added: boolean
+}) {
   const file = useRef<HTMLInputElement>(null)
-  const [receipt, setReceipt] = useState('')
+  const box = useRef<HTMLDivElement>(null)
+  const [hasPicture, setHasPicture] = useState(added)
+  // The answer to an earlier try got lost, but the picture arrived.
+  if (added && !hasPicture) setHasPicture(true)
   const [number, setNumber] = useState('')
   /** Where the number came from. One the customer typed is never replaced. */
-  const [source, setSource] = useState<'none' | 'read' | 'typed'>('none')
+  const [source, setSource] = useState<'' | 'unread' | 'read' | 'typed'>('')
   const [busy, setBusy] = useState<'' | 'reading' | 'sending'>('')
   const [problem, setProblem] = useState<Problem | null>(null)
+
+  // The button that was tapped is gone once the picture is in, so focus moves to what took its place.
+  const [justAdded, setJustAdded] = useState(0)
+  useEffect(() => {
+    if (justAdded) box.current?.focus()
+  }, [justAdded])
 
   async function add(picture: Blob) {
     setBusy('reading')
@@ -36,10 +56,11 @@ export function AddReceipt({ code, title }: { code: string; title: string }) {
       form.set('picture', picture)
       const result = await addReceipt(code, form)
       if (!result.ok) return setProblem({ text: result.message })
-      setReceipt(result.data.receipt)
+      setHasPicture(true)
+      setJustAdded((n) => n + 1)
       if (source !== 'typed') {
         setNumber(result.data.reference ?? '')
-        setSource(result.data.reference ? 'read' : 'none')
+        setSource(result.data.reference ? 'read' : 'unread')
       }
     } catch {
       setProblem({ text: LOST, retry: () => add(picture) })
@@ -61,7 +82,7 @@ export function AddReceipt({ code, title }: { code: string; title: string }) {
     setBusy('sending')
     setProblem(null)
     try {
-      const result = await sendReceipt(code, number, receipt)
+      const result = await sendReceipt(code, number)
       if (!result.ok) setProblem({ text: result.message })
     } catch {
       setProblem({ text: LOST })
@@ -71,7 +92,7 @@ export function AddReceipt({ code, title }: { code: string; title: string }) {
   }
 
   const pick = () => file.current?.click()
-  const ready = receipt !== '' && cleanReference(number) !== null && !busy
+  const ready = hasPicture && cleanReference(number) !== null && !busy
   return (
     <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); if (ready) send() }}>
       <h2 className="px-1 font-semibold lg:px-0 lg:text-lg">{title}</h2>
@@ -86,8 +107,8 @@ export function AddReceipt({ code, title }: { code: string; title: string }) {
         <div role="status" className="flex min-h-[72px] items-center gap-3.5 rounded-2xl bg-(--group,white) px-4">
           <Paper /><span className="animate-pulse font-medium">Reading your receipt…</span>
         </div>
-      ) : receipt ? (
-        <>
+      ) : hasPicture ? (
+        <div ref={box} tabIndex={-1} role="group" aria-label="Your receipt" aria-describedby="reference-note" className="flex flex-col gap-2 outline-none">
           <Group>
             <div className="flex min-h-[72px] items-center gap-3.5">
               <Paper /><span className="flex-1 font-medium">Receipt added</span><TextButton onClick={pick}>Change</TextButton>
@@ -97,15 +118,15 @@ export function AddReceipt({ code, title }: { code: string; title: string }) {
                 id="reference" inputMode="numeric" autoComplete="off" maxLength={60} value={number} placeholder="13 digits" className={inputClass} aria-describedby="reference-note"
                 onChange={(e) => {
                   setNumber(e.target.value)
-                  setSource(e.target.value ? 'typed' : 'none')
+                  setSource(e.target.value ? 'typed' : '')
                 }}
               />
             </Field>
           </Group>
           <p id="reference-note" aria-live="polite" className="px-1 text-sm text-muted">
-            {source === 'read' ? 'Read from your receipt. Check that it matches.' : source === 'none' ? 'We couldn’t read the number. Type it from your receipt.' : 'Check that it matches your receipt.'}
+            {NOTES[source]}
           </p>
-        </>
+        </div>
       ) : (
         <>
           <button type="button" onClick={pick} className="press flex min-h-16 items-center justify-center gap-2.5 rounded-2xl border-[1.5px] border-dashed border-field bg-(--group,white) px-4 font-semibold text-link">

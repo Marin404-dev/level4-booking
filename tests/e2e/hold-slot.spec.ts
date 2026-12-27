@@ -142,3 +142,33 @@ test('a failed bot check books nothing, and can be tried again', async ({ page }
   await hold(page).click()
   await expect(page).toHaveURL(/\/b\//)
 })
+
+test('a bot check that didn’t load is loaded again on the next try', async ({ page, context }) => {
+  let tries = 0
+  await context.route('https://challenges.cloudflare.com/**', (route) => (++tries === 1 ? route.abort() : route.fallback()))
+  await open(page)
+  await time(page, '9 AM').click()
+  await fill(page)
+  await expect.poll(() => tries).toBe(1)
+  await hold(page).click()
+  await expect(page).toHaveURL(/\/b\//)
+  expect(tries).toBe(2)
+})
+
+test('a customer who has to tap a box first is told, and isn’t interrupted', async ({ page }) => {
+  await page.addInitScript(() => Object.assign(window, { askPerson: true }))
+  await page.clock.install()
+  await open(page)
+  await time(page, '9 AM').click()
+  await fill(page)
+  await page.waitForTimeout(300)
+  await page.clock.runFor(500)
+  await hold(page).click()
+  await page.clock.runFor(16_000)
+  await expect(panel(page).getByRole('alert')).toHaveText('Finish the check above, then tap Hold this slot again.')
+  await page.evaluate(() => (window as unknown as { solve: () => void }).solve())
+  await page.clock.runFor(200)
+  await hold(page).click()
+  await page.clock.runFor(500)
+  await expect(page).toHaveURL(/\/b\//)
+})

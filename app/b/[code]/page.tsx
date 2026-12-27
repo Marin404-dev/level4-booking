@@ -9,6 +9,7 @@ import { RefreshOnReturn } from '@/components/RefreshOnReturn'
 import { buttonClass, Chevron, Group } from '@/components/ui'
 import { customerBooking, publicInfo, type CustomerBooking } from '@/lib/db/customer'
 import { qrSvg } from '@/lib/qr'
+import { latestReceipt } from '@/lib/receipts/store'
 import { formatDeadline } from '@/lib/time'
 import { AddReceipt } from './AddReceipt'
 import { BookingCard } from './BookingCard'
@@ -42,7 +43,7 @@ function viewOf(b: CustomerBooking): View {
 }
 
 export default async function PrivateBookingPage({ params }: PageProps<'/b/[code]'>) {
-  const { code } = await params
+  const code = (await params).code.toLowerCase()
   if (!z.uuid().safeParse(code).success) notFound()
   const [booking, info, sent] = await Promise.all([customerBooking(code), publicInfo(), headers()])
   if (!booking) notFound()
@@ -52,6 +53,9 @@ export default async function PrivateBookingPage({ params }: PageProps<'/b/[code
   const paying = state === 'held' && !!booking.hold_expires_at
   const host = sent.get('x-forwarded-host') ?? sent.get('host')
   const qr = paying ? await qrSvg(`${sent.get('x-forwarded-proto') ?? 'http'}://${host}/b/${code}`) : ''
+  // Added before, then the page was loaded again, or the answer got lost. If it can't be told, they add it again.
+  const adding = paying || state === 'expired'
+  const added = adding && (await latestReceipt(code).catch(() => null)) !== null
   const over = state === 'expired' || state === 'late_closed' || state === 'cancelled'
 
   return (
@@ -79,7 +83,7 @@ export default async function PrivateBookingPage({ params }: PageProps<'/b/[code
           {paying && <PayTo booking={booking} qr={qr} />}
           {state === 'expired' && <p className="px-1 lg:px-0">Already paid? Add your receipt and staff will rebook or refund you.</p>}
           {/* The same one before and after the hold runs out, so nothing typed is lost in between. */}
-          {(paying || state === 'expired') && <AddReceipt key="receipt" code={code} title={paying ? '2. Add your receipt' : 'Add your receipt'} />}
+          {adding && <AddReceipt key="receipt" code={code} added={added} title={paying ? '2. Add your receipt' : 'Add your receipt'} />}
           {gcash_reference && (
             <Group>
               <div className="flex min-h-14 items-center justify-between gap-3"><span>GCash reference</span><span className="wrap-anywhere text-muted">{gcash_reference}</span></div>

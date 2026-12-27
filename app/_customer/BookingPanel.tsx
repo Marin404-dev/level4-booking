@@ -1,5 +1,5 @@
 'use client'
-import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile'
+import { DEFAULT_SCRIPT_ID, SCRIPT_URL, Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile'
 import { useRouter } from 'next/navigation'
 import { useRef, useState, useTransition } from 'react'
 import { usePauseRefresh } from '@/components/RefreshOnReturn'
@@ -19,6 +19,12 @@ export type Customer = { name: string; mobile: string }
 type Said = { text: string; about: 'customer' | 'form' }
 
 const BOT_CHECK_MS = 15_000
+/** The library asks for Cloudflare's script only once. If that failed, ask again. The widget notices when it is there. */
+function loadBotCheckAgain() {
+  document.getElementById(DEFAULT_SCRIPT_ID)?.remove()
+  document.head.append(Object.assign(document.createElement('script'), { id: DEFAULT_SCRIPT_ID, src: `${SCRIPT_URL}?render=explicit`, async: true }))
+}
+
 /** What the customer can put right in this form. Anything else means picking another time. */
 const FIXABLE: BookingErrorCode[] = ['name_required', 'invalid_mobile', 'too_long', 'daily_limit_reached', 'bot_check', 'unknown']
 
@@ -51,6 +57,8 @@ export function BookingPanel({ day, hours, pick, free, info, customer, onCustome
   const [said, setSaid] = useState<Said | null>(null)
   const [leftMobile, setLeftMobile] = useState(false)
   const bot = useRef<TurnstileInstance>(null)
+  const botFailed = useRef(false)
+  const mustTap = useRef(false)
   const end = pick.start + hours
   const requestId = useRequestId([day, pick.start, end, pick.court].join())
   // After a lost answer the slot may be this customer's own. A refresh would show it as taken and close the form.
@@ -72,8 +80,23 @@ export function BookingPanel({ day, hours, pick, free, info, customer, onCustome
     onSaving(true)
     startSaving(async () => {
       try {
+        if (botFailed.current) {
+          botFailed.current = false
+          loadBotCheckAgain()
+        }
         const token = await bot.current?.getResponsePromise(BOT_CHECK_MS).catch(() => '')
-        const result = await holdSlot({ requestId, court: pick.court, day, start: pick.start, end, ...customer, token: token ?? '' })
+        if (!token) {
+          // No reset here: the customer may be in the middle of it.
+          botFailed.current = !window.turnstile
+          onSaving(false)
+          return setSaid({
+            text: botFailed.current ? 'The check that you’re not a robot didn’t load. Check your connection and try again.'
+              : mustTap.current ? 'Finish the check above, then tap Hold this slot again.'
+              : 'We couldn’t confirm you’re not a robot. Please try again.',
+            about: 'form',
+          })
+        }
+        const result = await holdSlot({ requestId, court: pick.court, day, start: pick.start, end, ...customer, token })
         if (result.ok) return router.push(`/b/${result.data.code}`)
         onSaving(false)
         if (!FIXABLE.includes(result.code)) return onGone(result.message)
@@ -120,7 +143,11 @@ export function BookingPanel({ day, hours, pick, free, info, customer, onCustome
         <strong className="text-[28px] leading-[34px] font-bold tracking-tight lg:text-[30px] lg:leading-9">{peso(price.total)}</strong>
       </div>
       {/* Shows nothing unless Cloudflare wants the customer to tap a box. */}
-      <Turnstile ref={bot} siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? ''} options={{ appearance: 'interaction-only', size: 'flexible', theme: 'light' }} className="empty:hidden" />
+      <Turnstile
+        ref={bot} siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? ''} options={{ appearance: 'interaction-only', size: 'flexible', theme: 'light' }} className="empty:hidden"
+        scriptOptions={{ onError: () => { botFailed.current = true } }}
+        onBeforeInteractive={() => { mustTap.current = true }} onAfterInteractive={() => { mustTap.current = false }}
+      />
       {said?.about === 'form' && <p role="alert" className="rounded-[14px] bg-alert px-4 py-3 font-medium text-alert-ink">{said.text}</p>}
       <div className="flex flex-col gap-2.5">
         <Button type="submit" className="min-h-[54px] text-lg" disabled={!ready || pending}>{pending ? 'Holding your slot…' : 'Hold this slot'}</Button>

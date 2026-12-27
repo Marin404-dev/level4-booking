@@ -12,7 +12,8 @@ export function findReference(text: string): string | null {
     // Digits that stand together, such as '4012 334 588712', until something else comes between them.
     let run = ''
     const close = () => {
-      if (run.length === LENGTH && !/^(09|\+)/.test(run)) found.add(run)
+      // A mobile number and a digit or two more are 13 long as well. The plus of +63 may be read as a digit.
+      if (run.length === LENGTH && !/^(09|\+|\d?639)/.test(run)) found.add(run)
       run = ''
     }
     const words = line.replace(/(\d)[-–](?=\d)/g, '$1 ').replace(/([A-Za-z][.:#]+)(?=\d)/g, '$1 ').split(/\s+/)

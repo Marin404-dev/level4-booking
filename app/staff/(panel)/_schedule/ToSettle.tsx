@@ -21,7 +21,7 @@ export function ToSettle({ day, rows }: { day: string; rows: BookingRow[] }) {
                 <strong className="truncate font-semibold">{b.customer_name}</strong>
                 <span className="text-[15px] text-muted">{formatHour(b.start_hour)}, {b.to_check ? 'payment to check' : 'to collect'}</span>
               </span>
-              <strong className="font-semibold">{peso(b.balance || b.amount_due)}</strong>
+              <strong className="font-semibold">{b.status === 'expired' ? peso(b.amount_due) : b.balance > 0 ? peso(b.balance) : 'Paid'}</strong>
               <span className="text-field"><Chevron to="right" /></span>
             </Link>
           </li>

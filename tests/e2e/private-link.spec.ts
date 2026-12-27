@@ -140,6 +140,48 @@ test('a picture that doesn’t go through can be tried again, and a typed number
   await expect(title(page)).toHaveText('Payment sent')
 })
 
+test('answers lost again and again never lock out someone who paid', async ({ page }) => {
+  test.setTimeout(60_000)
+  const { code } = await held(page)
+  let lost = 0
+  await page.route(/\/b\//, async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback()
+    await route.fetch()
+    lost++
+    await route.abort()
+  })
+  await choose(page, 'tests/fixtures/blank.jpg')
+  for (let i = 1; i <= 6; i++) {
+    await expect.poll(() => lost, { timeout: 15_000 }).toBe(i)
+    if (i < 6) await page.getByRole('button', { name: 'Try again' }).click()
+  }
+  await page.unroute(/\/b\//)
+  // The phone reloads the page while the customer looks the number up in GCash.
+  await page.reload()
+  await expect(page.getByText('Receipt added')).toBeVisible()
+  await expect(page.getByText('Type the reference number from your receipt.')).toBeVisible()
+  expect(await page.content()).not.toContain(`${code}/`)
+  await reference(page).fill(NUMBER)
+  await send(page).click()
+  await expect(title(page)).toHaveText('Payment sent')
+  expect(await q('select count(*)::int n from storage.objects where name like $1', [`${code}/%`])).toEqual([{ n: 1 }])
+})
+
+test('focus goes to the added receipt, not back to the top', async ({ page }) => {
+  await held(page)
+  await choose(page, 'tests/fixtures/blank.jpg')
+  await expect(page.getByRole('group', { name: 'Your receipt' })).toBeFocused({ timeout: 15_000 })
+})
+
+test('a link in capitals is the same booking', async ({ page }) => {
+  const { code } = await book()
+  await page.goto(`/b/${code.toUpperCase()}`)
+  await choose(page, RECEIPT)
+  await expect(reference(page)).toHaveValue(NUMBER, { timeout: 15_000 })
+  await send(page).click()
+  await expect(title(page)).toHaveText('Payment sent')
+})
+
 test('a file that isn’t a picture is refused in words', async ({ page }) => {
   await held(page)
   await choose(page, { name: 'receipt.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not a picture') })

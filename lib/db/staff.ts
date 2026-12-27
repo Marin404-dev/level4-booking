@@ -82,6 +82,7 @@ const paymentArgs = (bookingId: number, p: NewPayment) => ({
 })
 export const addPayment = (bookingId: number, p: NewPayment) => run<void>('add_payment', paymentArgs(bookingId, p))
 export const confirmPayment = (bookingId: number, p: NewPayment) => run<void>('confirm_payment', paymentArgs(bookingId, p))
+export const confirmPaidBooking = (bookingId: number) => run<void>('confirm_paid_booking', { p_booking_id: bookingId })
 export const settleLatePayment = (bookingId: number, outcome: 'restore' | 'refunded' | 'not_received', p: Omit<NewPayment, 'reference'>) =>
   run<void>('settle_late_payment', {
     p_request_id: p.requestId, p_booking_id: bookingId, p_outcome: outcome, p_amount: p.amount, p_method: p.method,

@@ -58,6 +58,14 @@ begin
   return case when late then 'late' else 'sent' end;
 end $$;
 
+-- Counts a picture before it is kept. Far more than anyone needs, and few enough to stop a flood.
+create function count_receipt_try(p_code uuid) returns void
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+begin
+  update bookings set receipt_tries = receipt_tries + 1 where booking_code = p_code and receipt_tries < 20;
+  if not found then raise exception 'too_many_receipts'; end if;
+end $$;
+
 -- True when the booking is cancelled, now or already.
 create function cancel_online_booking(p_code uuid) returns boolean
 language plpgsql security definer set search_path = public, extensions, pg_temp as $$
@@ -75,4 +83,4 @@ begin
 end $$;
 
 grant execute on function customer_booking(uuid), submit_reference(uuid, text, text),
-  cancel_online_booking(uuid) to service_role;
+  cancel_online_booking(uuid), count_receipt_try(uuid) to service_role;

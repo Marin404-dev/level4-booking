@@ -167,3 +167,20 @@ describe('many at once', () => {
     expect(both.sort()).toEqual(['daily_limit_reached', 'ok'])
   })
 })
+
+test('a retry with a corrected name and number corrects the booking', async () => {
+  const id = randomUUID()
+  const first = await book({ id, name: 'Rico', mobile: '0918 555 0199' })
+  const again = await book({ id, name: 'Rico Valdez', mobile: '0918 555 0142' })
+  expect(again).toEqual(first)
+  expect(await q('select customer_name, mobile from bookings')).toEqual([{ customer_name: 'Rico Valdez', mobile: '+639185550142' }])
+})
+test('a retry can’t slip past the daily limit, or change a booking after the receipt', async () => {
+  const id = randomUUID()
+  const { code } = await book({ id })
+  await book({ start: 9, end: 11, mobile: mobile(2) })
+  expect(await why(book({ id, mobile: mobile(2) }))).toBe('daily_limit_reached')
+  await server('select submit_reference($1, $2, $3)', [code, '4012334588712', `${code}/x.jpg`])
+  await book({ id, name: 'Someone Else', mobile: mobile(3) })
+  expect(await q('select customer_name, mobile from bookings where booking_code = $1', [code])).toEqual([{ customer_name: 'Test', mobile: '+639171000001' }])
+})

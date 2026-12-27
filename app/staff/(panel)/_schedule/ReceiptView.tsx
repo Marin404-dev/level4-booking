@@ -32,6 +32,7 @@ export function ReceiptView({ booking: b, onBack }: { booking: BookingRow; onBac
   return (
     <div className="flex flex-col gap-4">
       <PanelHead title="Receipt"><span className="wrap-anywhere">Ref {b.gcash_reference}</span></PanelHead>
+      {b.to_check && <p>Screenshots can be edited. Find this payment in GCash before you confirm it.</p>}
       {state && 'url' in state ? (
         // eslint-disable-next-line @next/next/no-img-element -- A private link that soon stops working. It must not go through an image cache.
         <img
@@ -41,7 +42,6 @@ export function ReceiptView({ booking: b, onBack }: { booking: BookingRow; onBac
       ) : (
         <p role="status" className="rounded-2xl bg-(--group) px-4 py-10 text-center text-muted">{state ? state.say : 'Opening the receipt…'}</p>
       )}
-      {b.to_check && <p>Screenshots can be edited. Find this payment in GCash before you confirm it.</p>}
       <Button look="quiet" onClick={onBack}>Back</Button>
     </div>
   )
