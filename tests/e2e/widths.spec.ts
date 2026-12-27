@@ -1,4 +1,5 @@
 import { mockDays } from '../db/fixtures'
+import { book, day, server } from '../db/support'
 import { expectNoSideways, isPhone, q, test } from './support'
 
 const PAGES = [
@@ -26,4 +27,23 @@ test('nothing sticks out at any width: the public page', async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
     await test.step(`${width}px`, () => expectNoSideways(page))
   }
+})
+
+test('nothing sticks out at any width: booking and paying online', async ({ page }) => {
+  test.skip(isPhone(page), 'sets its own widths')
+  await q(`update settings set gcash_name = 'MARIA CLARA DE LOS SANTOS-VILLANUEVA', contact_number = '0917 555 0100'`)
+  await q(`update courts set name = 'Court 1, near the entrance' where id = 1`)
+  const { code } = await book()
+  const look = async (path: string, before = async () => {}) => {
+    for (const width of [360, 390, 768, 1023, 1024, 1280, 1920]) {
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto(path)
+      await before()
+      await test.step(`${path} ${width}px`, () => expectNoSideways(page))
+    }
+  }
+  await look(`/?day=${day(1)}&hours=3`, () => page.getByRole('button', { name: /^9 AM/ }).click())
+  await look(`/b/${code}`)
+  await server('select submit_reference($1, $2, $3)', [code, '1'.repeat(20), `${code}/x.jpg`])
+  await look(`/b/${code}`)
 })

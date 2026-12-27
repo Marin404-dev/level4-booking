@@ -6,7 +6,7 @@ import { requireStaff } from '@/lib/auth'
 import { getCourts, getDay, getPayments, getSettings, referenceUses } from '@/lib/db/staff'
 import type { Court } from '@/lib/db/staff-types'
 import { peso } from '@/lib/money'
-import { dayTotals, hoursUsed } from '@/lib/schedule'
+import { dayTotals, hoursUsed, isActive } from '@/lib/schedule'
 import { dayHref } from '@/lib/staff-links'
 import { isDay, manilaToday } from '@/lib/time'
 import { BookingDetails } from './_schedule/BookingDetails'
@@ -14,6 +14,7 @@ import { BookingForm } from './_schedule/BookingForm'
 import { CloseForm } from './_schedule/CloseForm'
 import { DayGrid } from './_schedule/DayGrid'
 import { DayHeader } from './_schedule/DayHeader'
+import { ToCheck } from './_schedule/ToCheck'
 import { ToSettle } from './_schedule/ToSettle'
 
 export const metadata: Metadata = { title: 'Schedule' }
@@ -44,6 +45,10 @@ export default async function SchedulePage({ searchParams }: PageProps<'/staff'>
     booking ? getPayments(booking.id) : [],
     booking?.gcash_reference ? referenceUses(booking.gcash_reference, booking.id, null) : [],
   ])
+  // A payment that came late may have lost its slot to someone else.
+  const taken = booking && !isActive(booking)
+    ? rows.find((b) => isActive(b) && b.court_id === booking.court_id && b.start_hour < booking.end_hour && b.end_hour > booking.start_hour)
+    : undefined
   // Courts that are switched off stay in view while they still have something on them.
   const shown = courts.filter((c) => c.is_active || rows.some((b) => b.court_id === c.id))
   const totals = dayTotals(rows, settings.open_hour, settings.close_hour, courts.filter((c) => c.is_active).length)
@@ -59,6 +64,7 @@ export default async function SchedulePage({ searchParams }: PageProps<'/staff'>
             <Figure value={peso(totals.collected)} label="collected" size={22} />
             <Figure value={peso(totals.unpaid)} label="still unpaid" size={22} />
           </div>
+          <ToCheck day={day} rows={rows} />
           <DayGrid day={day} rows={rows} courts={shown} settings={settings} selected={booking?.id} />
         </section>
         <UrlPanel
@@ -87,6 +93,7 @@ export default async function SchedulePage({ searchParams }: PageProps<'/staff'>
               booking={booking}
               payments={payments}
               uses={uses}
+              taken={taken}
               used={hoursUsed(rows, booking.mobile)}
               maxHours={settings.max_hours_per_day}
               methods={settings.payment_methods}

@@ -26,6 +26,7 @@ You need Node 24 and Docker Desktop, with Docker running.
 | `npm run test:e2e` | The screens, in a browser |
 | `npm run build` | The app builds |
 | `npm run check:access` | The public key can read and run nothing |
+| `npm run try:receipts -- --folder <path>` | How well receipts are read |
 
 `test:db` and `test:e2e` empty the local database, so don't run them at the same time. They refuse to run against any database that isn't on this computer.
 

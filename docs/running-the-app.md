@@ -40,6 +40,18 @@ Delete their user in [Users](https://supabase.com/dashboard/project/_/auth/users
 
 In the app, sign in and open Settings, then change the GCash name and number and save. Customers see the new number straight away. Send ₱1 to it from another phone first, to be sure that it's right.
 
+### A customer paid but their slot was gone
+
+It shows as **Paid late** under Bookings, To check. Find the payment in GCash first, then choose one:
+
+- **Restore booking** gives the slot back, if nobody has it now.
+- **Refunded** records the payment and that you returned it. Send the money back in GCash yourself: the app doesn't.
+- **Not received** closes it without a payment.
+
+### Stop online booking for a while
+
+In Settings, turn off "Customers can book online". Customers still see the open hours. Slots already held stay held, and those customers can still pay.
+
 ### Restore a backup
 
 Supabase saves a copy every day and keeps the last 7. Restoring one **replaces everything**: bookings and payments made after that copy are lost, and the app is down while it runs.
@@ -48,13 +60,14 @@ Supabase saves a copy every day and keeps the last 7. Restoring one **replaces e
 2. In Supabase, open [Database, Backups](https://supabase.com/dashboard/project/_/database/backups/scheduled), pick the last copy from before the problem, and restore it.
 3. Check the staff list in [Users](https://supabase.com/dashboard/project/_/auth/users), because someone removed since that copy is back. Remove them again.
 4. Check the GCash number and the rates in Settings, because they went back too.
-5. Check the Schedule for today, then enter what is missing.
+5. Check the receipts. A backup holds the list of pictures, not the pictures themselves: some bookings may point to a receipt that was already deleted, and pictures added since the copy are no longer listed. In Supabase, open Storage, `receipts`, and delete the folders added since that copy. They hold customers' names and numbers.
+6. Check the Schedule for today, then enter what is missing.
 
 For one wrong booking, correct it in the app instead.
 
 ## Putting the app online the first time
 
-Each step says who does it. Online booking stays off until Stage 4 is finished.
+Each step says who does it. Online booking stays off until the last part of this page.
 
 1. **Owner:** create a Supabase project on the Pro plan, in the Singapore region. Keep the database password somewhere safe.
 2. **Owner:** in Supabase, open [Sign In / Providers](https://supabase.com/dashboard/project/_/auth/providers) and turn off "Allow new users to sign up".
@@ -75,8 +88,9 @@ Each step says who does it. Online booking stays off until Stage 4 is finished.
    | `SUPABASE_URL` | The project's address, `https://….supabase.co` |
    | `SUPABASE_PUBLISHABLE_KEY` | Starts with `sb_publishable_` |
    | `SUPABASE_SECRET_KEY` | Starts with `sb_secret_`. Never share it or put it in a file that goes to GitHub |
+   | `CRON_SECRET` | A long random password you make up, at least 32 letters and numbers. A daily job uses it to delete old receipts |
 
-5. **Developer:** put the same three lines in a file named `.env.live`, which git ignores, then check that the public can't read anything:
+5. **Developer:** put the first three lines in a file named `.env.live`, which git ignores, then check that the public can't read anything:
 
    ```powershell
    npm run check:access -- --env .env.live
@@ -122,3 +136,37 @@ Do this when nobody is adding bookings, such as after closing.
 7. Before staff start using the app, compare the month in Summary with the sheet. If it doesn't match, and nobody has added anything in the app since the import, run the `truncate` above, fix the sheet and start again from step 2. Once staff have added bookings, never run it: correct single bookings in the app instead.
 8. Change whoever fixed the problems to Viewer too, so that nobody keeps adding bookings there.
 9. Delete the downloaded file and `.env.live`.
+
+## Opening online booking
+
+Do this after staff have used the app for a while and the sheet is view-only.
+
+1. **Owner:** in the app's Settings, fill in the GCash name and number, the address, the map link and the contact number. Leave online booking off for now.
+2. **Owner:** in [Cloudflare](https://dash.cloudflare.com/?to=/:account/turnstile), open Turnstile and add a widget for the app's address. Choose the Managed mode. It gives two keys.
+3. **Owner:** in Vercel, add both keys for **Production only**, then deploy again. The first one is built into the pages, so it only works after a new deployment.
+
+   | Name | Value |
+   | --- | --- |
+   | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | The site key |
+   | `TURNSTILE_SECRET_KEY` | The secret key |
+
+4. **Developer:** try about 10 real GCash receipts, from both iPhone and Android. Keep the pictures outside this project's folder:
+
+   ```powershell
+   npm run try:receipts -- --folder "C:\path\to\the screenshots"
+   ```
+
+   Compare each number with its picture. Keep this feature only if at least 8 of 10 are read and none is wrong. Without it, customers type the number and everything else stays the same.
+5. **Owner:** at a quiet hour, turn on "Customers can book online" in Settings. Then try these on the live app. If anything fails, turn it off again.
+
+   - [ ] Hold a slot and leave it unpaid. After 2 hours it opens again.
+   - [ ] On a phone, hold a slot, switch to the GCash app, come back, and add a receipt. The page is still there.
+   - [ ] Add a receipt to a hold that ran out. Staff see it as Paid late.
+   - [ ] Open the public page's source and search for a customer's name. There is none.
+   - [ ] In Vercel, Settings, Cron Jobs lists one daily job, for receipts.
+   - [ ] The bot check uses the real keys. This must print `false`, with the secret key from step 3 in place of the dots:
+
+     ```powershell
+     (Invoke-RestMethod -Method Post https://challenges.cloudflare.com/turnstile/v0/siteverify -Body @{ secret = '...'; response = 'XXXX.DUMMY.TOKEN.XXXX' }).success
+     ```
+6. **Owner:** book and pay once yourself on a phone, and have staff confirm it. Then share the link.

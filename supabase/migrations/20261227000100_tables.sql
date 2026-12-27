@@ -66,6 +66,7 @@ create table bookings (
   hold_expires_at timestamptz,                                  -- null: the hold never runs out
   gcash_reference text,
   receipt_path text,
+  receipt_tries int not null default 0,                         -- pictures sent in, to stop a flood
   reference_sent_at timestamptz,
   reference_checked_at timestamptz,
   notes text,                                                   -- the reason, for closed hours

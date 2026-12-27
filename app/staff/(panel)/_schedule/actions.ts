@@ -2,7 +2,10 @@
 import { z } from 'zod'
 import { staffAction } from '@/lib/db/act'
 import { BookingError } from '@/lib/db/errors'
-import { addPayment, cancelBooking, closeHours, getDay, referenceUses, reopenHours, saveBooking } from '@/lib/db/staff'
+import {
+  addPayment, cancelBooking, closeHours, confirmPaidBooking, confirmPayment, getDay, receiptPath, referenceUses, reopenHours, saveBooking, settleLatePayment,
+} from '@/lib/db/staff'
+import { signReceipt } from '@/lib/receipts/store'
 import { referenceDigits } from '@/lib/reference'
 import { isDay } from '@/lib/time'
 
@@ -65,6 +68,39 @@ export async function addPaymentAction(bookingId: number, input: z.infer<typeof 
     await warnOfUsed([p], references.parse(seenReferences), id.parse(bookingId), null)
     await addPayment(bookingId, p)
   })
+}
+
+/** Records the payment and confirms the booking together. */
+export async function confirmPaymentAction(bookingId: number, input: z.infer<typeof payment>, seenReferences: string[]) {
+  return staffAction(async () => {
+    const p = payment.parse(input)
+    await warnOfUsed([p], references.parse(seenReferences).map((r) => referenceDigits(r) ?? r), id.parse(bookingId), null)
+    await confirmPayment(bookingId, p)
+  })
+}
+
+/** The money was recorded before the receipt came. */
+export async function confirmPaidAction(bookingId: number) {
+  return staffAction(() => confirmPaidBooking(id.parse(bookingId)))
+}
+
+const lateOutcome = z.enum(['restore', 'refunded', 'not_received'])
+export type LateOutcome = z.infer<typeof lateOutcome>
+const latePayment = payment.omit({ reference: true })
+
+export async function settleLateAction(bookingId: number, outcome: LateOutcome, input: z.infer<typeof latePayment>) {
+  return staffAction(() => settleLatePayment(id.parse(bookingId), lateOutcome.parse(outcome), latePayment.parse(input)))
+}
+
+/** A link to the receipt that works for 5 minutes. Null once it is deleted. */
+export async function receiptUrlAction(bookingId: number) {
+  return staffAction(
+    async () => {
+      const path = await receiptPath(id.parse(bookingId))
+      return path ? signReceipt(path) : null
+    },
+    { quiet: true },
+  )
 }
 
 /** Other bookings with this reference, so a form can warn while someone types. */

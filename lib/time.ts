@@ -46,3 +46,6 @@ export function formatDeadline(iso: string, now = new Date()) {
   if (day === addDays(today, 1)) return `${time} tomorrow`
   return `${time}, ${formatDayShort(day)}`
 }
+
+/** Midnight in Manila, when this day is over. */
+export const endOfDay = (day: string) => new Date(`${addDays(day, 1)}T00:00:00+08:00`)

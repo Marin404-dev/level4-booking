@@ -1,7 +1,9 @@
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 
-const alias = { '@': fileURLToPath(new URL('.', import.meta.url)) }
+const here = (path: string) => fileURLToPath(new URL(path, import.meta.url))
+// Next.js swaps server-only for this empty file on the server. Outside Next.js it would refuse to load.
+const alias = { '@': here('.'), 'server-only': here('./node_modules/server-only/empty.js') }
 
 export default defineConfig({
   resolve: { alias },

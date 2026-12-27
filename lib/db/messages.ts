@@ -19,6 +19,8 @@ const STAFF: Record<BookingErrorCode, string> = {
   online_booking_off: 'Online booking is off.',
   invalid_reference: 'The reference number needs 8 to 20 digits.',
   receipt_required: 'The receipt is missing.',
+  invalid_receipt: 'That file isn’t a picture we can use. Choose the screenshot of your receipt.',
+  too_many_receipts: 'That’s the most pictures one booking can have. Send the last one you added.',
   not_found: 'This booking can’t be found.',
   not_accepted: 'This booking no longer takes a payment.',
   not_staff: 'This account has no staff access.',
@@ -34,6 +36,7 @@ const STAFF: Record<BookingErrorCode, string> = {
   reference_used: 'This reference is already on another booking. Save again if that’s right.',
   invalid_settings: 'Some of these settings can’t be saved. Check them and try again.',
   gcash_required: 'Add the GCash name and number first.',
+  bot_check: 'We couldn’t confirm you’re not a robot. Please try again.',
   signed_out: 'Please sign in again.',
   unknown: TRY_AGAIN,
 }
@@ -48,6 +51,7 @@ const CUSTOMER: Partial<Record<BookingErrorCode, string>> = {
   online_booking_off: 'Online booking isn’t open right now.',
   receipt_required: 'Add your receipt first.',
   not_accepted: 'This booking can’t take a payment anymore. Please contact us.',
+  too_many_receipts: 'That’s the most pictures one booking can have. Send the last one you added, or contact us.',
 }
 
 export function messageFor(code: BookingErrorCode, who: 'customer' | 'staff', maxHours: number): string {

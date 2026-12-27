@@ -34,6 +34,20 @@ export async function getPayments(bookingId: number) {
   return data
 }
 
+/** Payments waiting for staff, on every day. */
+export async function paymentsToCheck(): Promise<number> {
+  const { count, error } = await (await staffDb()).from('booking_list').select('id', { count: 'exact', head: true }).eq('to_check', true)
+  if (error) throw report(error, 'payments to check')
+  return count ?? 0
+}
+
+/** Where this booking's receipt is, or null when it has none or it was deleted. */
+export async function receiptPath(bookingId: number): Promise<string | null> {
+  const { data, error } = await (await staffDb()).from('bookings').select('receipt_path').eq('id', bookingId).maybeSingle()
+  if (error) throw report(error, 'receipt')
+  return data?.receipt_path ?? null
+}
+
 export const referenceUses = (reference: string, bookingId: number | null, requestId: string | null) =>
   run<ReferenceUse[]>('reference_uses', { p_reference: reference, p_booking_id: bookingId, p_request_id: requestId })
 
@@ -68,6 +82,7 @@ const paymentArgs = (bookingId: number, p: NewPayment) => ({
 })
 export const addPayment = (bookingId: number, p: NewPayment) => run<void>('add_payment', paymentArgs(bookingId, p))
 export const confirmPayment = (bookingId: number, p: NewPayment) => run<void>('confirm_payment', paymentArgs(bookingId, p))
+export const confirmPaidBooking = (bookingId: number) => run<void>('confirm_paid_booking', { p_booking_id: bookingId })
 export const settleLatePayment = (bookingId: number, outcome: 'restore' | 'refunded' | 'not_received', p: Omit<NewPayment, 'reference'>) =>
   run<void>('settle_late_payment', {
     p_request_id: p.requestId, p_booking_id: bookingId, p_outcome: outcome, p_amount: p.amount, p_method: p.method,

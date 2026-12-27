@@ -73,6 +73,24 @@ begin
   update bookings set status = 'confirmed', reference_checked_at = now() where id = b.id;
 end $$;
 
+-- Staff recorded the money before the receipt came in. Confirms the booking without a second payment.
+create function confirm_paid_booking(p_booking_id bigint) returns void
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+declare b bookings;
+begin
+  perform require_staff();
+  select * into b from bookings where id = p_booking_id and kind = 'booking' for update;
+  if not found then raise exception 'not_found'; end if;
+  if b.status = 'confirmed' and b.reference_checked_at is not null then return; end if;
+  if b.status <> 'pending' or b.reference_sent_at is null or b.reference_checked_at is not null then
+    raise exception 'already_checked';
+  end if;
+  if (select coalesce(sum(amount), 0) from payments where booking_id = b.id) < b.amount_due then
+    raise exception 'invalid_amount';
+  end if;
+  update bookings set status = 'confirmed', reference_checked_at = now() where id = b.id;
+end $$;
+
 -- A receipt that came after the hold ran out: restore, refunded or not_received.
 create function settle_late_payment(
   p_request_id uuid, p_booking_id bigint, p_outcome text, p_amount int, p_method text, p_received_on date
@@ -145,4 +163,5 @@ end $$;
 grant execute on function
   reference_uses(text, bigint, uuid),
   add_payment(uuid, bigint, int, text, text, date), confirm_payment(uuid, bigint, int, text, text, date),
+  confirm_paid_booking(bigint),
   settle_late_payment(uuid, bigint, text, int, text, date) to authenticated;

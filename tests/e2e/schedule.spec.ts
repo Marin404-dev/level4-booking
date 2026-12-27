@@ -17,7 +17,7 @@ test('the day adds up and fits the screen', async ({ staffPage: page }) => {
 
 test('a booking opens beside the day, or over it on a phone', async ({ staffPage: page }) => {
   await page.goto(DAY)
-  await page.getByRole('link', { name: /Liza Cruz.*Payment to check/ }).click()
+  await page.getByRole('link', { name: /Liza Cruz, Court 1.*Payment to check/ }).click()
   const panel = page.getByRole(isPhone(page) ? 'dialog' : 'region', { name: 'Booking' })
   await expect(panel.getByRole('heading', { name: 'Liza Cruz' })).toBeVisible()
   await expect(panel).toContainText('Court 1, 3 PM to 6 PM')

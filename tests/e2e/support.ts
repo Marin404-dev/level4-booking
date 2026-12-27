@@ -50,12 +50,48 @@ export async function signIn(page: Page) {
   session = await page.context().cookies()
 }
 
+/** Cloudflare's widget, without Cloudflare: a new token on every load and reset. `window.robot = true` makes them fail, and
+ * `window.askPerson = true` waits for `window.solve()`, like the box to tap. */
+export const stubBotCheck = (context: BrowserContext) =>
+  context.route('https://challenges.cloudflare.com/**', (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: `(() => {
+        const widgets = {}
+        const issue = (id) => setTimeout(() => {
+          const w = widgets[id]
+          if (!w) return
+          if (window.askPerson) { w.options['before-interactive-callback']?.(); window.solve = () => { window.askPerson = false; issue(id) }; return }
+          w.token = (window.robot ? 'bad-' : 'ok-') + crypto.getRandomValues(new Uint32Array(2)).join('')
+          w.options.callback?.(w.token)
+        }, 50)
+        window.turnstile = {
+          ready: (run) => run(),
+          render: (box, options) => { const id = 'w' + Math.random(); widgets[id] = { options }; issue(id); return id },
+          reset: (id) => { widgets[id].token = undefined; issue(id) },
+          remove: (id) => { delete widgets[id] },
+          getResponse: (id) => widgets[id]?.token,
+          isExpired: () => false,
+          execute: () => {},
+        }
+        window[new URL(document.currentScript.src).searchParams.get('onload')]?.()
+      })()`,
+    }),
+  )
+
 /** A test that starts signed in, with empty tables. */
-export const test = base.extend<{ staffPage: Page; emptied: void }>({
+export const test = base.extend<{ staffPage: Page; emptied: void; botCheck: void }>({
   // A fixture, not beforeEach: a hook in this shared file would run only for the first test file.
   emptied: [
     async ({}, provide) => {
       await resetData()
+      await provide()
+    },
+    { auto: true },
+  ],
+  botCheck: [
+    async ({ context }, provide) => {
+      await stubBotCheck(context)
       await provide()
     },
     { auto: true },

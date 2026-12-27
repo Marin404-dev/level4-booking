@@ -50,3 +50,11 @@ export function daysFrom(info: Info, taken: Taken, today: string, hourNow: numbe
     }
   })
 }
+
+export type Pick = { start: number; court: number }
+/** The same time after the day, the length or the open hours changed. The court stays too, if it can. */
+export function keepPick(pick: Pick | null, d: Day, hours: number): Pick | null {
+  const free = pick ? freeCourts(d, pick.start, hours) : []
+  if (!pick || !free.length) return null
+  return { start: pick.start, court: free.includes(pick.court) ? pick.court : free[0] }
+}
