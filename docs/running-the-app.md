@@ -113,7 +113,7 @@ Do this when nobody is adding bookings, such as after closing.
    npm run import:sheet -- --env .env.live --file "C:\path\to\the file.csv"
    ```
 4. Fix each problem in the sheet, download it again, and repeat until there are none. Read the notes too: they don't stop the import, but they say what the app will fill in.
-5. Compare each day's hours and amounts with the sheet, and the payments at the end. December 26 must be 14 hours and ₱5,900.
+5. Compare each day's hours and amounts, and the payments at the end, with the sheet's Summary tab. December 26 must be 14 hours and ₱5,900.
 6. Save them. It saves every booking or none, and works only once:
 
    ```powershell

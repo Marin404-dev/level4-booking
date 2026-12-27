@@ -9,11 +9,11 @@ type Status = 'pending' | 'confirmed' | 'cancelled' | 'no_show'
 export type ImportRow = {
   row: number; court: number; date: string; start: number; end: number; name: string; mobile: string | null
   status: Status; amount_due: number | null; notes: string | null
-  payments: { amount: number; method: string; reference: string | null; received_on: string | null }[]
+  payments: { amount: number; method: string; reference: string | null }[]
 }
 /** The sheet's own column names, and what its words mean in the app. Words are matched in lower case. */
 export type ColumnMap = {
-  names: Record<'date' | 'court' | 'start' | 'end' | 'name' | 'mobile' | 'status' | 'amountDue' | 'paid' | 'method' | 'reference' | 'received' | 'notes', string>
+  names: Record<'date' | 'court' | 'start' | 'end' | 'name' | 'mobile' | 'status' | 'amountDue' | 'paid' | 'method' | 'reference' | 'notes', string>
   courts: Record<string, number>
   statuses: Record<string, Status>
   methods: Record<string, string>
@@ -22,14 +22,14 @@ export type ColumnMap = {
 }
 export type Limits = { today: string; open: number; close: number; maxHours: number }
 
-/** Not checked against the real sheet yet. Correct the names and words here once it is shared. */
+/** The Bookings tab of “Pickle”, as it was on Dec 27, 2026. Its other columns are formulas, which the app works out itself. */
 export const SHEET: ColumnMap = {
   names: {
     date: 'Date', court: 'Court', start: 'Start', end: 'End', name: 'Name', mobile: 'Mobile', status: 'Status',
-    amountDue: 'Amount due', paid: 'Paid', method: 'Method', reference: 'Reference', received: 'Date received', notes: 'Notes',
+    amountDue: 'Amount due', paid: 'Amount paid', method: 'Method', reference: 'GCash ref no.', notes: 'Notes',
   },
   courts: { 'court 1': 1, 'court 2': 2 },
-  statuses: { pending: 'pending', confirmed: 'confirmed', cancelled: 'cancelled', canceled: 'cancelled', 'no-show': 'no_show', 'no show': 'no_show' },
+  statuses: { pending: 'pending', confirmed: 'confirmed', cancelled: 'cancelled', 'no-show': 'no_show' },
   methods: { gcash: 'GCash', cash: 'Cash', 'bank transfer': 'Bank transfer', other: 'Other' },
   firstDay: '2026-12-26',
 }
@@ -103,7 +103,7 @@ export function parseSheet(csv: string, columns: ColumnMap, limits: Limits): { r
     const row = top + 2 + i
     const cell = (key: keyof typeof names) => line[at[key]] ?? ''
     // Rows waiting to be filled in may already hold a court, a status, a method or a formula that shows 0.
-    const typed = (['date', 'name', 'start', 'end', 'mobile', 'reference', 'received', 'notes'] as const).some((key) => cell(key))
+    const typed = (['date', 'name', 'start', 'end', 'mobile', 'reference', 'notes'] as const).some((key) => cell(key))
     const noMoney = [cell('amountDue'), cell('paid')].map(readPesos).every((n) => n === null || n === 0)
     if (!typed && noMoney) return
     const bad: string[] = []
@@ -138,13 +138,7 @@ export function parseSheet(csv: string, columns: ColumnMap, limits: Limits): { r
     const paid = readPesos(cell('paid'))
     if (paid === undefined) bad.push('the amount paid can’t be read.')
     const method = cell('method') ? columns.methods[cell('method').toLowerCase()] : 'Other'
-    const received = cell('received') ? readDay(cell('received')) : null
-    if (paid) {
-      if (!method) bad.push('the payment method isn’t one the app knows.')
-      if (cell('received') && !received) bad.push('the date received can’t be read.')
-      if (received && received > limits.today) bad.push('the date received is later than today.')
-    }
-
+    if (paid && !method) bad.push('the payment method isn’t one the app knows.')
     if (line.some((text) => text.includes('\ufffd'))) {
       bad.push('some letters are broken. Download the file from Google Sheets again, without opening it in another program.')
     }
@@ -159,15 +153,14 @@ export function parseSheet(csv: string, columns: ColumnMap, limits: Limits): { r
     if (slot.start < limits.open || slot.end > limits.close) say('outside opening hours.')
     if (date > addDays(limits.today, 92)) say(`more than 3 months ahead, on ${withYear(date)}. Check the year.`)
     if (due === null) say('no amount due, so it gets the normal price.')
-    if (paid && !cell('received')) say(`no date received for the payment, so it gets ${date > limits.today ? 'today' : 'the day of play'}.`)
     if (paid && !cell('method')) say('no payment method, so it is saved as Other.')
-    if (!paid && (cell('method') || cell('reference') || cell('received'))) {
-      say('a payment method, reference or date, but no amount paid. No payment is saved.')
-    }
+    if (!paid && (cell('method') || cell('reference'))) say('a payment method or reference, but no amount paid. No payment is saved.')
     rows.push({
       row, court, date, ...slot, name: cell('name'), mobile: cell('mobile') || null, status,
-      amount_due: due, notes: cell('notes') || null,
-      payments: paid ? [{ amount: paid, method, reference: cell('reference') || null, received_on: received }] : [],
+      // The sheet shows ₱0 due once a booking is cancelled. Kept, it would be a special price of ₱0.
+      amount_due: status === 'cancelled' && due === 0 ? null : due,
+      notes: cell('notes') || null,
+      payments: paid ? [{ amount: paid, method, reference: cell('reference') || null }] : [],
     })
   })
 
@@ -179,6 +172,7 @@ export function parseSheet(csv: string, columns: ColumnMap, limits: Limits): { r
       }
     }
   })
+  if (rows.some((r) => r.payments.length)) notes.push('The sheet has no dates for payments, so each gets its day of play, or today if that is still ahead.')
   return { rows, problems, notes }
 }
 
