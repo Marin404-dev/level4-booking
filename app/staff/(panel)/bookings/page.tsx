@@ -4,7 +4,7 @@ import { RefreshOnReturn } from '@/components/RefreshOnReturn'
 import { buttonClass } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
 import { readFilters, toQuery } from '@/lib/booking-filters'
-import { listBookings } from '@/lib/db/staff'
+import { listBookings, paymentsToCheck } from '@/lib/db/staff'
 import { dayHref } from '@/lib/staff-links'
 import { manilaToday } from '@/lib/time'
 import { AddRound } from '../AddRound'
@@ -20,7 +20,7 @@ export default async function BookingsPage({ searchParams }: PageProps<'/staff/b
   const filters = readFilters(await searchParams, today)
   const [{ rows, totals }, waiting] = await Promise.all([
     listBookings(toQuery(filters)),
-    listBookings({ status: 'to_check', limit: 1 }),
+    paymentsToCheck(),
   ])
   const add = dayHref(today, { add: '' })
 
@@ -32,7 +32,7 @@ export default async function BookingsPage({ searchParams }: PageProps<'/staff/b
         <AddRound href={add} />
         <Link href={add} className={buttonClass('main', 'min-h-12 px-5 max-lg:hidden')}>Add booking</Link>
       </div>
-      <Filters filters={filters} today={today} toCheck={waiting.totals.count} />
+      <Filters filters={filters} today={today} toCheck={waiting} />
       {filters.show === 'to_check' && <p className="text-[15px] text-muted">Payments to check, on any date.</p>}
       {rows.length < totals.count && (
         <p>Showing the first {rows.length} of {totals.count}. Narrow the dates to see the rest.</p>

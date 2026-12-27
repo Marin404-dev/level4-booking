@@ -2,6 +2,9 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useState } from 'react'
+import { useWhileLooking } from '@/components/RefreshOnReturn'
+import { paymentsToCheckAction } from './actions'
 import { SignOut } from './SignOut'
 
 const ITEMS = [
@@ -14,8 +17,24 @@ const ITEMS = [
   },
 ]
 
-export function Nav() {
+/** The page brings a number with it. In between, it is asked for by itself, so it also moves while a form is open. */
+function useToCheck(fromPage: number) {
+  const [known, setKnown] = useState({ fromPage, count: fromPage })
+  if (known.fromPage !== fromPage) setKnown({ fromPage, count: fromPage })
+  useWhileLooking(async () => {
+    try {
+      const result = await paymentsToCheckAction()
+      if (result.ok) setKnown((old) => ({ ...old, count: result.data }))
+    } catch {
+      // No connection. The next try is a minute away.
+    }
+  }, 60)
+  return known.count
+}
+
+export function Nav({ toCheck }: { toCheck: number }) {
   const path = usePathname()
+  const waiting = useToCheck(toCheck)
   return (
     <nav
       aria-label="Staff"
@@ -31,12 +50,16 @@ export function Nav() {
             key={href}
             href={href}
             aria-current={path === href ? 'page' : undefined}
-            className="flex items-center font-medium max-lg:h-[58px] max-lg:flex-col max-lg:justify-center max-lg:gap-[3px] max-lg:text-[13px] max-lg:text-muted max-lg:aria-[current=page]:font-semibold max-lg:aria-[current=page]:text-link lg:h-[46px] lg:gap-3 lg:rounded-xl lg:px-3 lg:text-[#3b4852] lg:hover:bg-[#dde3e6] lg:aria-[current=page]:bg-[#d6dde1] lg:aria-[current=page]:font-semibold lg:aria-[current=page]:text-ink"
+            aria-label={label === 'Bookings' && waiting ? `Bookings, ${waiting} ${waiting === 1 ? 'payment' : 'payments'} to check` : undefined}
+            className="relative flex items-center font-medium max-lg:h-[58px] max-lg:flex-col max-lg:justify-center max-lg:gap-[3px] max-lg:text-[13px] max-lg:text-muted max-lg:aria-[current=page]:font-semibold max-lg:aria-[current=page]:text-link lg:h-[46px] lg:gap-3 lg:rounded-xl lg:px-3 lg:text-[#3b4852] lg:hover:bg-[#dde3e6] lg:aria-[current=page]:bg-[#d6dde1] lg:aria-[current=page]:font-semibold lg:aria-[current=page]:text-ink"
           >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d={icon} />
             </svg>
             <span className="lg:flex-1">{label}</span>
+            {label === 'Bookings' && waiting > 0 && (
+              <span className="grid h-[22px] min-w-[22px] place-items-center rounded-full bg-ball px-1.5 text-sm font-bold text-ink max-lg:absolute max-lg:top-0.5 max-lg:left-[calc(50%+6px)]">{waiting}</span>
+            )}
           </Link>
         ))}
       </div>

@@ -11,12 +11,19 @@ import { isActive } from '@/lib/schedule'
 import { dayHref } from '@/lib/staff-links'
 import { formatDayLong, formatDayShort, formatDeadline, formatRange } from '@/lib/time'
 import { cancelBookingAction, reopenHoursAction } from './actions'
+import { ConfirmPayment } from './ConfirmPayment'
+import { LatePayment } from './LatePayment'
 import { PaymentForm } from './PaymentForm'
+import { ReceiptIcon, ReceiptView } from './ReceiptView'
 import { UsedBefore } from './ReferenceWarning'
 import { Refusal } from './Refusal'
 import { useAct } from './useAct'
 
-type Props = { booking: BookingRow; payments: Payment[]; used: number; maxHours: number; methods: string[]; today: string; uses: ReferenceUse[] }
+type Props = {
+  booking: BookingRow; payments: Payment[]; used: number; maxHours: number; methods: string[]; today: string; uses: ReferenceUse[]
+  /** What has this booking's slot now, when it lost it. */
+  taken?: BookingRow
+}
 
 export function BookingDetails(props: Props) {
   return props.booking.kind === 'closure' ? <ClosedHours booking={props.booking} /> : <Details {...props} />
@@ -29,11 +36,15 @@ const When = ({ b }: { b: BookingRow }) => (
   </>
 )
 
-function Details({ booking: b, payments, used, maxHours, methods, today, uses }: Props) {
-  const [step, setStep] = useState<'details' | 'cancel' | 'pay'>('details')
+function Details({ booking: b, payments, used, maxHours, methods, today, uses, taken }: Props) {
+  const [step, setStep] = useState<'details' | 'cancel' | 'pay' | 'confirm' | 'receipt'>('details')
   const back = () => setStep('details')
   if (step === 'cancel') return <CancelBooking booking={b} onKeep={back} />
+  if (step === 'receipt') return <ReceiptView booking={b} onBack={back} />
+  if (step === 'confirm') return <ConfirmPayment booking={b} uses={uses} methods={methods} today={today} onDone={back} />
   if (step === 'pay') return <PaymentForm booking={b} methods={methods} today={today} onDone={back} />
+  const late = b.to_check && b.status === 'expired'
+  const checked = payments.length ? 'Checked in GCash.' : isActive(b) ? 'No payment recorded yet.' : 'Closed without a payment.'
   return (
     <div className="flex flex-col gap-4">
       <PanelHead title={b.customer_name ?? ''} extra={<StatusChip booking={b} />}><When b={b} /></PanelHead>
@@ -43,6 +54,9 @@ function Details({ booking: b, payments, used, maxHours, methods, today, uses }:
           {b.mobile && <a href={`tel:${b.mobile}`} className="flex h-11 items-center pl-3 font-semibold text-link hover:underline">Call</a>}
         </div>
         {b.mobile && <div className="flex min-h-13 items-center text-muted">{used} of {maxHours} hours used this day</div>}
+        {b.status === 'pending' && b.hold_expires_at && (
+          <div className="flex min-h-13 items-center text-muted">Held until {formatDeadline(b.hold_expires_at)}, then the slot opens again</div>
+        )}
         {b.notes && <div className="py-3.5 wrap-anywhere whitespace-pre-line">{b.notes}</div>}
       </Group>
       <dl className="grid grid-cols-3 gap-2">
@@ -64,13 +78,22 @@ function Details({ booking: b, payments, used, maxHours, methods, today, uses }:
         </Group>
       )}
       {b.gcash_reference && (
-        <div className={cn('flex flex-col gap-[3px] rounded-2xl px-4 py-3.5 text-[15px]', b.to_check ? 'bg-ball-soft text-[#233c06]' : 'bg-(--group)')}>
-          <span>GCash reference</span>
-          <strong className="text-xl leading-[26px] font-semibold wrap-anywhere">{b.gcash_reference}</strong>
-          <span>{b.to_check && b.reference_sent_at ? `Sent ${formatDeadline(b.reference_sent_at)}. Check GCash first.` : 'Checked in GCash.'}</span>
+        <div className={cn('flex items-center gap-3.5 rounded-2xl px-4 py-3.5 text-[15px]', b.to_check ? 'bg-ball-soft text-[#233c06]' : 'bg-(--group)')}>
+          <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
+            <span>GCash reference</span>
+            <strong className="text-xl leading-[26px] font-semibold wrap-anywhere">{b.gcash_reference}</strong>
+            <span>{b.to_check && b.reference_sent_at ? `Sent ${formatDeadline(b.reference_sent_at)}. Check GCash first.` : checked}</span>
+          </div>
+          {b.receipt_path ? (
+            <button type="button" onClick={() => setStep('receipt')} className="press flex flex-none flex-col items-center gap-1 rounded-[10px] text-sm font-semibold text-ball-soft-ink"><ReceiptIcon />Receipt</button>
+          ) : (
+            b.reference_sent_at && <span className="w-16 flex-none text-center text-sm text-muted">Receipt deleted</span>
+          )}
         </div>
       )}
       <UsedBefore uses={uses} />
+      {late && <LatePayment booking={b} taken={taken} methods={methods} today={today} />}
+      {b.to_check && !late && <Button onClick={() => setStep('confirm')}>Confirm payment</Button>}
       {!b.to_check && (isActive(b) || b.paid !== 0) && <Button look="soft" onClick={() => setStep('pay')}>Add a payment</Button>}
       {isActive(b) && (
         <div className="grid grid-cols-2 gap-2.5">
@@ -93,6 +116,7 @@ function CancelBooking({ booking: b, onKeep }: { booking: BookingRow; onKeep: ()
           ? `${peso(b.paid)} is already paid. Record a refund if you return it.`
           : 'The slot opens for other customers right away.'}
       </p>
+      {b.to_check && <p>The customer sent a receipt. If the money arrived, confirm the payment first, so you can record a refund.</p>}
       <Refusal refusal={refusal} />
       <Button onClick={onKeep}>Keep booking</Button>
       <Button look="danger" disabled={pending} onClick={() => act(() => cancelBookingAction(b.id, b.updated_at), { say: 'Booking cancelled', then: close })}>
