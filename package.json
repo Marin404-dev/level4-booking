@@ -16,7 +16,8 @@
     "db:types": "supabase gen types typescript > lib/db/types.ts",
     "staff:add": "tsx scripts/add-local-staff.ts",
     "import:sheet": "tsx scripts/import-sheet.ts",
-    "check:access": "tsx scripts/check-access.ts"
+    "check:access": "tsx scripts/check-access.ts",
+    "try:receipts": "tsx --conditions=react-server scripts/try-receipts.ts"
   },
   "dependencies": {
     "@marsidev/react-turnstile": "^1.7.0",
