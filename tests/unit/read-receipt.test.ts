@@ -2,11 +2,14 @@ import { readFileSync } from 'node:fs'
 import { afterEach, expect, test, vi } from 'vitest'
 import { readReceipt } from '@/lib/receipts/read'
 
-const fixture = (name: string) => readFileSync(`tests/fixtures/${name}`) // Both pictures are made up.
+const fixture = (name: string) => readFileSync(`tests/fixtures/${name}`) // Every picture is made up.
 afterEach(() => vi.restoreAllMocks())
 
 test('reads the number from a clear screenshot', { timeout: 20_000 }, async () => {
   expect(await readReceipt(fixture('receipt.jpg'))).toBe('4012334588712')
+})
+test('reads a small one laid out like GCash, with separate boxes and colors', { timeout: 20_000 }, async () => {
+  expect(await readReceipt(fixture('receipt-express-send.jpg'))).toBe('0031582946075')
 })
 test('a picture without a number, or a damaged one, gives nothing', { timeout: 30_000 }, async () => {
   const log = vi.spyOn(console, 'error').mockImplementation(() => {})

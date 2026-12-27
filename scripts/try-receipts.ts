@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import sharp from 'sharp' // Comes with Next.js. Only this script uses it.
 import { readReceipt } from '../lib/receipts/read'
+import { sizeToSend } from '../lib/receipts/size-to-send'
 
 const { values: given } = parseArgs({ options: { folder: { type: 'string' } } })
 if (!given.folder) throw new Error('Add the folder: npm run try:receipts -- --folder <path>')
@@ -13,8 +14,9 @@ if (!names.length) console.log('There are no JPEG, PNG or WebP pictures in that 
 let read = 0
 for (const name of names) {
   // The same size the customer's phone sends.
-  const picture = await sharp(readFileSync(join(given.folder, name))).rotate()
-    .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer()
+  const { data, info } = await sharp(readFileSync(join(given.folder, name))).rotate().toBuffer({ resolveWithObject: true })
+  const [width, height] = sizeToSend(info.width, info.height)
+  const picture = await sharp(data).resize(width, height).jpeg({ quality: 85 }).toBuffer()
   const number = await readReceipt(picture)
   if (number) read++
   console.log(`${name}: ${number ?? 'not read, so the customer types it'}`)

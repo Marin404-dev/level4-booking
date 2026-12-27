@@ -1,6 +1,6 @@
 import 'server-only'
 import { join } from 'node:path'
-import { createWorker, OEM } from 'tesseract.js'
+import { createWorker, OEM, PSM } from 'tesseract.js'
 import { findReference } from './find-reference'
 
 const LIMIT_MS = 10_000
@@ -16,7 +16,11 @@ export async function readReceipt(image: Buffer, limitMs = LIMIT_MS): Promise<st
   const starting = createWorker('eng', OEM.LSTM_ONLY, { langPath: LANGUAGE, cacheMethod: 'none', gzip: true, errorHandler: ignore })
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
-    const reading = starting.then(async (worker) => findReference((await worker.recognize(image)).data.text))
+    const reading = starting.then(async (worker) => {
+      // Without this, the page is taken as one block of text, and lines in GCash's separate boxes go missing.
+      await worker.setParameters({ tessedit_pageseg_mode: PSM.AUTO })
+      return findReference((await worker.recognize(image)).data.text)
+    })
     const tooLong = new Promise<never>((_, reject) => {
       timer = setTimeout(() => reject(new Error('took too long')), limitMs)
     })

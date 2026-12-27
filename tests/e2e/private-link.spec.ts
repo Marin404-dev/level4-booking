@@ -113,6 +113,13 @@ test('add a receipt, check the number, send it', async ({ page }) => {
   expect(await page.content()).not.toContain(b.receipt_path)
 })
 
+test('a small, poor picture is enlarged first, or a digit is misread', async ({ page }) => {
+  await held(page)
+  await choose(page, 'tests/fixtures/receipt-small.jpg')
+  await expect(page.getByText('Read from your receipt. Check that it matches.')).toBeVisible({ timeout: 15_000 })
+  await expect(reference(page)).toHaveValue('0001334593297')
+})
+
 test('a number that can’t be read is typed, and the picture can be changed', async ({ page }) => {
   await held(page)
   await choose(page, 'tests/fixtures/blank.jpg')
