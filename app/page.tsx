@@ -4,6 +4,7 @@ import { RefreshOnReturn } from '@/components/RefreshOnReturn'
 import { publicInfo, takenHours } from '@/lib/db/customer'
 import { addDays, manilaHour, manilaToday } from '@/lib/time'
 import { FindUs } from './_customer/FindUs'
+import { HouseRules } from './_customer/HouseRules'
 import { MyBooking } from './_customer/MyBooking'
 import { OpenHours } from './_customer/OpenHours'
 
@@ -33,6 +34,7 @@ export default async function BookPage() {
         <OpenHours info={info} taken={taken} today={today} hourNow={manilaHour(now)} />
       </main>
       <FindUs place={info} className="lg:hidden" />
+      <footer className="max-lg:text-center"><HouseRules settings={info} label="House rules" className="lg:px-0" /></footer>
     </div>
   )
 }

@@ -1,7 +1,7 @@
 'use client'
 import { useRouter } from 'next/navigation'
 import { createContext, useContext, useEffect, useRef, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react'
-import { cn } from './ui'
+import { CloseButton, cn } from './ui'
 
 const WIDE = '(min-width: 1024px)'
 const subscribe = (onChange: () => void) => {
@@ -109,11 +109,7 @@ export function PanelHead({ title, extra, children }: { title: string; extra?: R
       </div>
       <div className="flex flex-none items-center gap-2.5">
         {extra}
-        <button type="button" onClick={onClose} aria-label="Close" className="press grid size-11 place-items-center rounded-full bg-control">
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-            <path d="M2 2l10 10M12 2L2 12" />
-          </svg>
-        </button>
+        <CloseButton onClick={onClose} />
       </div>
     </div>
   )

@@ -130,11 +130,11 @@ test('a long booking window still counts every taken hour', async ({ page }) => 
   await q('update settings set days_ahead = 100, open_hour = 0, close_hour = 24')
   await q(
     `insert into bookings (kind, court_id, play_date, start_hour, end_hour, status, amount_due, notes)
-     select 'closure', c, $1::date + d, 0, 24, 'confirmed', 0, 'x' from generate_series(1, 2) c, generate_series(1, 100) d`,
+     select 'closure', c, $1::date + d, 0, 24, 'confirmed', 0, 'x' from generate_series(1, 2) c, generate_series(0, 100) d`,
     [day(0)],
   )
   await page.goto('/')
-  await expect(page.getByRole('group', { name: 'Day' }).getByRole('button', { name: /nothing open for 1 hour/ })).toHaveCount(100)
+  await expect(page.getByRole('group', { name: 'Day' }).getByRole('button', { name: /nothing open for 1 hour/ })).toHaveCount(101) // Today too: after 11 PM it has nothing left anyway.
 })
 
 test('when the hours can’t be read, the page says so and can try again', async ({ page }) => {
