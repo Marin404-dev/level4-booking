@@ -13,9 +13,23 @@ test('staff pages need signing in, then open where you were going', async ({ pag
 
 test('the sign-in boxes say what goes in them', async ({ page }) => {
   await page.goto('/staff/login')
+  await expect(page.getByRole('heading')).toHaveText('Level 4 Pickleball Staff sign in')
   for (const name of ['Email', 'Password']) {
-    await expect(page.getByLabel(name)).toHaveAttribute('placeholder', name)
-    await expect(page.getByText(name, { exact: true })).toHaveCount(0)
+    await expect(page.getByText(name, { exact: true })).toBeVisible()
+    await expect(page.getByLabel(name)).toBeEditable()
+  }
+})
+
+test('the whole form fits on small and short screens', async ({ page }) => {
+  const sizes = isPhone(page) ? [[320, 568], [375, 667]] : [[1024, 600], [1366, 650]]
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    await page.goto('/staff/login')
+    await fillSignIn(page, { ...credentials, password: 'wrong' })
+    for (const part of [page.getByRole('heading'), page.getByRole('button', { name: 'Sign in' }), page.getByText('Email or password is incorrect.')]) {
+      await expect(part).toBeInViewport({ ratio: 1 })
+    }
+    await expectNoSideways(page)
   }
 })
 
