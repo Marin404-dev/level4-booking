@@ -27,6 +27,16 @@ export function TextButton({ className, type = 'button', ...props }: ComponentPr
   )
 }
 
+export function CloseButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} aria-label="Close" className="press grid size-11 flex-none place-items-center rounded-full bg-control">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+        <path d="M2 2l10 10M12 2L2 12" />
+      </svg>
+    </button>
+  )
+}
+
 /** A rounded block of rows. */
 export function Group({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn('divide-y divide-[#dde3e6] rounded-2xl bg-(--group,white) px-4', className)}>{children}</div>

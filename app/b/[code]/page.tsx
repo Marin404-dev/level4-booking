@@ -12,6 +12,7 @@ import { qrSvg } from '@/lib/qr'
 import { latestReceipt } from '@/lib/receipts/store'
 import { formatDeadline } from '@/lib/time'
 import { AddReceipt } from './AddReceipt'
+import { BeforePaying } from './BeforePaying'
 import { BookingCard } from './BookingCard'
 import { CancelBooking } from './CancelBooking'
 import { CopyButton } from './CopyButton'
@@ -81,6 +82,7 @@ export default async function PrivateBookingPage({ params }: PageProps<'/b/[code
           {paying && <div className="flex flex-col max-lg:hidden"><CancelBooking code={code} /></div>}
         </div>
         <div className="flex flex-col gap-[18px] empty:hidden lg:w-[clamp(312px,31vw,392px)] lg:flex-none lg:gap-[22px] lg:rounded-[26px] lg:bg-white lg:p-6 lg:[--group:var(--color-page)]">
+          {paying && <BeforePaying settings={info} />}
           {paying && <PayTo booking={booking} qr={qr} />}
           {state === 'expired' && <p className="px-1 lg:px-0">Already paid? Add your receipt and staff will rebook or refund you.</p>}
           {/* The same one before and after the hold runs out, so nothing typed is lost in between. */}

@@ -44,6 +44,7 @@ test('nothing sticks out at any width: booking and paying online', async ({ page
   }
   await look(`/?day=${day(1)}&hours=3`, () => page.getByRole('button', { name: /^9 AM/ }).click())
   await look(`/b/${code}`)
+  await look(`/b/${code}`, () => page.getByRole('button', { name: 'All house rules' }).click())
   await server('select submit_reference($1, $2, $3)', [code, '1'.repeat(20), `${code}/x.jpg`])
   await look(`/b/${code}`)
 })

@@ -96,6 +96,17 @@ The same link shows a different page for each state:
 | Paid late | The receipt was received and staff are checking it. Once settled, it shows Confirmed, or that the booking was closed and to contact staff |
 | Cancelled | This booking was cancelled |
 
+**House rules**
+
+The owner’s poster has 18 rules. Customers see the three that cost them money before they pay, and can open the rest.
+
+- **Before paying:** no refunds, 24 hours’ notice to move a booking, and what happens after 15 minutes late. Each has a small drawing. They sit above the GCash number while the slot is held and unpaid, and in no other state.
+- **All house rules:** opens every rule over the page, so nothing filled in is lost. It is a sheet from the bottom on phones and a window in the middle on wide screens. The eight rules people meet most have drawings.
+- **On the first page:** a House rules link at the bottom opens the same list, so people can read it before they book.
+- **Wording:** shorter than the poster, and rules that overlap are combined, such as 7 and 8. Opening hours and the most hours come from Settings, so they never disagree with the app. The rest is in `lib/house-rules.ts`.
+- **Not enforced by the app:** staff apply the 24 hours and the 15 minutes by hand. To give a late customer’s court away, they cancel the booking. No-show would keep the slot taken.
+- **Other looks considered:** the rules on a drawn court, as big numbers, as plain text, on a green sheet with the big 4, and along a ball’s bounce. Marvin picked the drawings on Dec 27.
+
 Every state also shows the contact number. While a customer waits, the page refreshes when they return to the tab and every 30 seconds.
 
 **Receipts**
@@ -374,6 +385,9 @@ Staff go first. The app can’t see bookings still being written in the sheet, s
 
 - [ ] Is the limit 3 hours per customer per day, as assumed here, or 3 hours per booking?
 - [ ] Does a no-show still owe the full amount?
+- [ ] Is a booking cancelled more than 24 hours ahead refundable? Rule 7 of the poster says never, rule 8 suggests it might be. The app says no refunds.
+- [ ] What if someone pays after their hold ran out and the slot is gone? The app says staff will rebook or refund them.
+- [ ] Does “payment must be done online” for walk-ins mean no cash at all? If so, turn off Cash in Settings.
 - [ ] Which GCash name and number should customers pay to? To follow. Online booking stays off until they are filled in.
 - [ ] What address, map link and contact number should customers see? To follow.
 - [ ] Do customers pay the full amount when booking, as assumed here, or a deposit?
