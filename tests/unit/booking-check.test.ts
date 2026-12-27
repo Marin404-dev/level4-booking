@@ -36,3 +36,11 @@ test('closing names every booking in the way', () =>
 test('closing closed hours says so', () =>
   expect(checkClosing({ courts: [2], start: 14, end: 15 }, [closed(2, 13, 17), liza])).toEqual({ title: 'Court 2 is already closed', lines: ['Rain, 1 PM to 5 PM.'] }))
 test('closing free hours is fine', () => expect(checkClosing({ courts: [2], start: 14, end: 21 }, dec26)).toBeNull())
+test('an imported booking without a number may move, however long it is', () => {
+  const old = row({ start_hour: 9, end_hour: 13, court_id: 2, mobile: null, source: 'import' })
+  const move = (mobile: string, editing = old) =>
+    checkBooking({ court: 2, start: 15, end: 19, mobile }, { rows: [], courts, maxHours: 3, editing })?.title
+  expect(move('')).toBeUndefined()
+  expect(move('0917 555 0101')).toBe('Over the 3-hour limit')
+  expect(move('', { ...old, source: 'staff' })).toBe('Over the 3-hour limit')
+})

@@ -1,0 +1,143 @@
+import type { Page } from '@playwright/test'
+import { day } from '../db/support'
+import { formatDayLong } from '../../lib/time'
+import { expect, expectNoSideways, isPhone, q, test } from './support'
+
+const times = (page: Page) => page.getByRole('group', { name: 'Start time' })
+const time = (page: Page, label: string) => times(page).getByRole('button', { name: new RegExp(`^${label}\\b`) })
+const dayTile = (page: Page, n: number) => page.getByRole('group', { name: 'Day' }).getByRole('button', { name: new RegExp(`^${formatDayLong(day(n))}`) })
+const comeBack = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+
+let next = 1
+/** Takes hours on a court, each for someone else, so nobody passes the daily limit. */
+const take = (court: number, date: string, start: number, end: number) =>
+  q(
+    `insert into bookings (court_id, play_date, start_hour, end_hour, customer_name, mobile, status, amount_due, notes)
+     select $1, $2, h, h + 1, 'Secret Santos', '0917' || ($5::int + h), 'confirmed', 1234, 'Private note' from generate_series($3::int, $4::int - 1) h`,
+    [court, date, start, end, 1000000 + 100 * next++],
+  )
+const takeBoth = (date: string, start: number, end: number) => Promise.all([1, 2].map((court) => take(court, date, start, end)))
+
+test('opens on today, with the logo, 15 days and nothing cached', async ({ page }) => {
+  const answer = await page.goto('/')
+  expect(answer?.headers()['cache-control']).toContain('no-store')
+  await expect(page.getByRole('heading', { name: 'Book a court' })).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Level 4 Pickleball' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: formatDayLong(day(0)) })).toBeVisible()
+  const days = page.getByRole('group', { name: 'Day' }).getByRole('button')
+  await expect(days).toHaveCount(15)
+  await expect(days.first()).toContainText('Today')
+  await expect(days.first()).toHaveAttribute('aria-pressed', 'true')
+  if (!isPhone(page)) await expect(days.last()).toBeInViewport({ ratio: 1 })
+  await expectNoSideways(page)
+})
+
+test('taken hours and prices for tomorrow', async ({ page }) => {
+  await takeBoth(day(1), 9, 12)
+  await page.goto('/')
+  await dayTile(page, 1).click()
+  await expect(page.getByRole('heading', { name: formatDayLong(day(1)) })).toBeVisible()
+  for (const hour of ['9 AM', '10 AM', '11 AM']) await expect(time(page, hour)).toContainText('Taken')
+  await expect(time(page, '12 PM')).toContainText('₱400')
+  await page.getByRole('button', { name: '2 hours' }).click()
+  await expect(time(page, '5 PM')).toContainText('₱900')
+  await expect(time(page, '8 PM')).toHaveCount(0)
+  await expect(page.getByText('₱400 an hour. ₱500 from 6 PM.')).toBeVisible()
+  await page.reload()
+  await expect(time(page, '5 PM')).toContainText('₱900')
+})
+
+test('a time that is too short says how much is free', async ({ page }) => {
+  await takeBoth(day(1), 10, 12)
+  await page.goto(`/?day=${day(1)}&hours=3`)
+  await expect(time(page, '9 AM')).toContainText('1 hour only')
+})
+
+test('a day without enough hours in a row is dimmed, and offers the next one', async ({ page }) => {
+  await Promise.all([takeBoth(day(2), 11, 13), takeBoth(day(2), 15, 17), takeBoth(day(2), 19, 20)])
+  await page.goto(`/?day=${day(1)}&hours=3`)
+  await expect(dayTile(page, 2)).toHaveAccessibleName(`${formatDayLong(day(2))}, nothing open for 3 hours`)
+  await dayTile(page, 2).click()
+  await expect(page.getByText('No 3 hours in a row left this day.')).toBeVisible()
+  await page.getByRole('button', { name: `See ${formatDayLong(day(3))}` }).click()
+  await expect(page.getByRole('heading', { name: formatDayLong(day(3)) })).toBeVisible()
+  await expect(dayTile(page, 3)).toBeInViewport({ ratio: 1 })
+})
+
+test('closed hours read Taken, and nothing private reaches the page', async ({ page }) => {
+  await take(1, day(1), 9, 21)
+  await q(`insert into bookings (kind, court_id, play_date, start_hour, end_hour, status, amount_due, notes) values ('closure', 2, $1, 9, 12, 'confirmed', 0, 'Roof repairs')`, [day(1)])
+  await page.goto(`/?day=${day(1)}`)
+  await expect(time(page, '9 AM')).toContainText('Taken')
+  await expect(time(page, '12 PM')).toContainText('₱400')
+  const source = (await (await page.request.get(`/?day=${day(1)}`)).text()) + (await page.content())
+  for (const secret of ['Roof', 'Secret', 'Santos', 'Private', '+63917', '0917100', '1234,', 'confirmed', 'closure', 'gcash', 'GCash', '09170000000']) {
+    expect(source, secret).not.toContain(secret)
+  }
+})
+
+for (const on of [false, true])
+  test(`times can't be tapped yet, with online booking ${on ? 'on' : 'off'}`, async ({ page }) => {
+    // Turning it on early must not leave buttons that do nothing. The booking form comes in Stage 4.
+    await q('update settings set online_booking_on = $1', [on])
+    await page.goto(`/?day=${day(1)}`)
+    await expect(page.getByText('Online booking isn’t open yet.')).toBeVisible()
+    await expect(time(page, '9 AM')).toContainText('₱400')
+    await expect(time(page, '9 AM')).toBeDisabled()
+  })
+
+test('how to find the court shows what is filled in', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('region', { name: 'Find us' })).toHaveCount(0)
+  await q(`update settings set address = '12 Mabini Street, Cebu City', map_url = 'https://maps.example.com/x', contact_number = '0917 555 0100'`)
+  await page.reload()
+  const find = page.getByRole('region', { name: 'Find us' })
+  await expect(find).toContainText('12 Mabini Street, Cebu City')
+  await expect(find.getByRole('link', { name: 'Map' })).toHaveAttribute('href', 'https://maps.example.com/x')
+  await expect(find.getByRole('link', { name: 'Call' })).toHaveAttribute('href', 'tel:09175550100')
+  await expectNoSideways(page)
+  await q(`update settings set address = '', contact_number = ''`)
+  await page.reload()
+  await expect(find.getByRole('link', { name: 'Map' })).toBeVisible()
+  await expect(find.getByRole('link', { name: 'Call' })).toHaveCount(0)
+})
+
+test('coming back to the page shows what was booked meanwhile', async ({ page }) => {
+  await page.goto(`/?day=${day(1)}`)
+  await expect(time(page, '9 AM')).toContainText('₱400')
+  await takeBoth(day(1), 9, 10)
+  await comeBack(page)
+  await expect(time(page, '9 AM')).toContainText('Taken')
+})
+
+test('odd addresses show today and 1 hour', async ({ page }) => {
+  for (const query of [`day=${day(-1)}`, `day=${day(15)}`, 'day=soon&hours=9', 'day=2026-02-31&hours=0', 'day=&hours=1.5', `day=${day(1)}x&hours=abc`]) {
+    await page.goto(`/?${query}`)
+    await expect(page.getByRole('heading', { name: formatDayLong(day(0)) }), query).toBeVisible()
+    await expect(page.getByRole('button', { name: '1 hour', exact: true }), query).toHaveAttribute('aria-pressed', 'true')
+  }
+})
+
+test('a long booking window still counts every taken hour', async ({ page }) => {
+  // The database's web interface answers with at most 1,000 rows at a time.
+  await q('update settings set days_ahead = 100, open_hour = 0, close_hour = 24')
+  await q(
+    `insert into bookings (kind, court_id, play_date, start_hour, end_hour, status, amount_due, notes)
+     select 'closure', c, $1::date + d, 0, 24, 'confirmed', 0, 'x' from generate_series(1, 2) c, generate_series(1, 100) d`,
+    [day(0)],
+  )
+  await page.goto('/')
+  await expect(page.getByRole('group', { name: 'Day' }).getByRole('button', { name: /nothing open for 1 hour/ })).toHaveCount(100)
+})
+
+test('when the hours can’t be read, the page says so and can try again', async ({ page }) => {
+  await q('revoke execute on function public_info() from service_role')
+  try {
+    await page.goto('/')
+    await expect(page.getByRole('heading', { name: 'This page didn’t load' })).toBeVisible()
+  } finally {
+    await q('grant execute on function public_info() to service_role')
+  }
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByRole('heading', { name: 'Book a court' })).toBeVisible()
+})

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { normalizeMobile, showMobile } from '@/lib/mobile'
 import { peso } from '@/lib/money'
-import { priceFor } from '@/lib/pricing'
+import { priceFor, ratesLine } from '@/lib/pricing'
 
 const rates = { day_rate: 400, night_rate: 500, night_start_hour: 18 }
 
@@ -20,4 +20,11 @@ test('prices split into day and night hours', () => {
   expect(priceFor(14, 17, rates)).toEqual({ total: 1200, parts: '3 hours at ₱400' })
   expect(priceFor(19, 21, rates)).toEqual({ total: 1000, parts: '2 hours at ₱500' })
   expect(priceFor(12, 12, rates)).toEqual({ total: 0, parts: '' })
+})
+test('the rates in one line, leaving out one that never applies', () => {
+  const hours = { open_hour: 9, close_hour: 21 }
+  expect(ratesLine({ ...rates, ...hours })).toBe('₱400 an hour. ₱500 from 6 PM.')
+  expect(ratesLine({ ...rates, ...hours, night_rate: 400 })).toBe('₱400 an hour.')
+  expect(ratesLine({ ...rates, ...hours, night_start_hour: 21 })).toBe('₱400 an hour.')
+  expect(ratesLine({ ...rates, ...hours, night_start_hour: 9 })).toBe('₱500 an hour.')
 })

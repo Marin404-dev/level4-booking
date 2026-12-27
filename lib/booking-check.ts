@@ -11,6 +11,9 @@ const overlaps = (b: BookingRow, start: number, end: number) => isActive(b) && b
 const range = (b: BookingRow) => formatRange(b.start_hour, b.end_hour)
 const endFirst = { title: 'End must be after start', text: 'Pick a later end time.' }
 
+/** Bookings from the sheet may lack a number, and the daily limit goes by number. */
+export const hasNoLimit = (mobile: string, editing?: BookingRow) => editing?.source === 'import' && !mobile.trim()
+
 export function checkBooking(slot: Slot, { rows, courts, maxHours, editing }: Around): { title: string; text: string } | null {
   if (slot.end <= slot.start) return endFirst
 
@@ -23,6 +26,7 @@ export function checkBooking(slot: Slot, { rows, courts, maxHours, editing }: Ar
       : { title: `${court} is already booked`, text: `${clash.customer_name} has it from ${range(clash)}.` }
   }
 
+  if (hasNoLimit(slot.mobile, editing)) return null
   const mobile = normalizeMobile(slot.mobile)
   const had = hoursUsed(others, mobile)
   const addsHours = !(

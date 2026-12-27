@@ -166,6 +166,9 @@ isOneToOne: false
 "customer_booking":
 { Args: { "p_code": string }; Returns: Json
                            },
+"import_bookings":
+{ Args: { "p_rows": Json }; Returns: number
+                           },
 "insert_payment":
 { Args: { "p_amount": number,"p_booking_id": number,"p_by": string,"p_method": string,"p_received_on": string,"p_reference": string,"p_request_id": string }; Returns: undefined
                            },
