@@ -1,0 +1,265 @@
+import { randomUUID } from 'node:crypto'
+import jsQR from 'jsqr'
+import type { Page } from '@playwright/test'
+import { book, day, server, staff } from '../db/support'
+import { formatClock, formatDayLong } from '../../lib/time'
+import { expect, expectNoSideways, isPhone, q, test } from './support'
+
+const RECEIPT = 'tests/fixtures/receipt.jpg'
+const NUMBER = '4012334588712'
+const set = (code: string, sql: string) => q(`update bookings set ${sql} where booking_code = $1`, [code])
+const expire = (code: string) => set(code, `hold_expires_at = now() - interval '1 minute'`)
+const sendDirect = (code: string) => server('select submit_reference($1, $2, $3)', [code, NUMBER, `${code}/x.jpg`])
+const title = (page: Page) => page.getByRole('heading', { level: 1 })
+const choose = (page: Page, files: string | { name: string; mimeType: string; buffer: Buffer }) => page.locator('input[type=file]').setInputFiles(files)
+const reference = (page: Page) => page.getByLabel('Reference')
+const send = (page: Page) => page.getByRole('button', { name: 'Send receipt' })
+const card = (page: Page) => page.getByRole('region', { name: 'Your booking' })
+const held = async (page: Page, o: Parameters<typeof book>[0] = {}) => {
+  const b = await book({ name: 'Rico Valdez', mobile: '0918 555 0142', ...o })
+  await page.goto(`/b/${b.code}`)
+  return b
+}
+
+test('a held slot: deadline, card, where to pay and how much', async ({ page, context, baseURL }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: baseURL })
+  await q(`update settings set gcash_name = 'LEVEL FOUR', gcash_number = '09171234567', contact_number = '0917 555 0100'`)
+  const { held_until } = await held(page)
+  await expect(title(page)).toContainText(`Pay by ${formatClock(held_until)}`)
+  await expect(card(page)).toContainText('5 PM to 7 PM')
+  await expect(card(page)).toContainText(formatDayLong(day(1)))
+  await expect(card(page)).toContainText('₱900')
+  await expect(card(page)).toContainText('Court 1')
+  await expect(card(page).getByRole('img', { name: 'Step 1 of 3: held' })).toBeVisible()
+  await expect(page.getByText('0917 123 4567')).toBeVisible()
+  await expect(page.getByText('LEVEL FOUR')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Cancel booking' })).toBeVisible()
+  await page.getByRole('button', { name: 'Copy GCash number' }).click()
+  await expect(page.getByRole('button', { name: 'Copy GCash number' })).toHaveText('Copied')
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('09171234567')
+  await page.getByRole('button', { name: 'Copy amount' }).click()
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('900')
+  await expectNoSideways(page)
+})
+
+test('a slot staff keep without a deadline', async ({ page }) => {
+  const { code } = await book()
+  await set(code, 'hold_expires_at = null')
+  await page.goto(`/b/${code}`)
+  await expect(title(page)).toHaveText('Your slot is kept')
+  await expect(page.getByRole('button', { name: 'Cancel booking' })).toHaveCount(0)
+  await expect(page.getByText('in GCash')).toHaveCount(0) // Asking for the full amount again could make them pay twice.
+})
+
+test('the QR code opens this booking, on wide screens only', async ({ page }) => {
+  await held(page)
+  const code = page.getByRole('img', { name: 'QR code of this page' })
+  if (isPhone(page)) return expect(code).toBeHidden()
+  await expect(code).toBeVisible()
+  const pixels = await code.locator('svg').evaluate(async (svg) => {
+    const image = new Image()
+    image.src = 'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(svg))
+    await image.decode()
+    const canvas = Object.assign(document.createElement('canvas'), { width: 300, height: 300 })
+    const ink = canvas.getContext('2d')!
+    ink.fillStyle = 'white'
+    ink.fillRect(0, 0, 300, 300)
+    ink.drawImage(image, 20, 20, 260, 260)
+    return [...ink.getImageData(0, 0, 300, 300).data]
+  })
+  expect(jsQR(new Uint8ClampedArray(pixels), 300, 300)?.data).toBe(page.url())
+})
+
+test('the first page remembers the booking', async ({ page, context }) => {
+  await page.goto(`/?day=${day(1)}`)
+  await page.getByRole('button', { name: /^9 AM/ }).click()
+  const panel = page.getByRole(isPhone(page) ? 'dialog' : 'region', { name: 'Your booking' })
+  await panel.getByLabel('Name').fill('Rico Valdez')
+  await panel.getByLabel('Mobile').fill('0918 555 0142')
+  await panel.getByRole('button', { name: 'Hold this slot' }).click()
+  await expect(title(page)).toContainText('Pay by')
+  const link = page.url()
+  await page.close()
+  const again = await context.newPage()
+  await again.goto('/')
+  const mine = again.getByRole('link', { name: /9 AM to 10 AM.*Pay by/ })
+  await expect(mine).toBeVisible()
+  await expectNoSideways(again)
+  await mine.click()
+  await expect(again).toHaveURL(link)
+  await expect(send(again)).toBeVisible()
+})
+
+test('add a receipt, check the number, send it', async ({ page }) => {
+  const { code } = await held(page)
+  await expect(send(page)).toBeDisabled()
+  await choose(page, RECEIPT)
+  await expect(page.getByText('Reading your receipt…')).toBeVisible()
+  await expect(reference(page)).toHaveValue(NUMBER, { timeout: 15_000 })
+  await expect(page.getByText('Read from your receipt. Check that it matches.')).toBeVisible()
+  await reference(page).fill('1234')
+  await expect(send(page)).toBeDisabled()
+  await reference(page).fill('Ref No. 4012 334 588799')
+  await expectNoSideways(page)
+  await send(page).click()
+  await expect(title(page)).toHaveText('Payment sent')
+  await expect(card(page).getByRole('img', { name: 'Step 2 of 3: payment sent' })).toBeVisible()
+  await expect(page.getByText('4012334588799')).toBeVisible()
+  await expect(page.getByText('Added', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Copy booking link' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Cancel booking' })).toHaveCount(0)
+  const [b] = await q('select status, gcash_reference, receipt_path, hold_expires_at from bookings where booking_code = $1', [code])
+  expect(b).toMatchObject({ status: 'pending', gcash_reference: '4012334588799', hold_expires_at: null })
+  expect(await page.content()).not.toContain(b.receipt_path)
+})
+
+test('a number that can’t be read is typed, and the picture can be changed', async ({ page }) => {
+  await held(page)
+  await choose(page, 'tests/fixtures/blank.jpg')
+  await expect(page.getByText('We couldn’t read the number. Type it from your receipt.')).toBeVisible({ timeout: 15_000 })
+  await expect(reference(page)).toHaveValue('')
+  await expect(page.getByText('Receipt added')).toBeVisible()
+  await choose(page, RECEIPT)
+  await expect(reference(page)).toHaveValue(NUMBER, { timeout: 15_000 })
+})
+
+test('a picture that doesn’t go through can be tried again, and a typed number stays', async ({ page }) => {
+  await held(page)
+  await choose(page, 'tests/fixtures/blank.jpg')
+  await expect(page.getByText('Receipt added')).toBeVisible({ timeout: 15_000 })
+  await reference(page).fill('5555666677778')
+  await page.route(/\/b\//, (route) => (route.request().method() === 'POST' ? route.abort() : route.fallback()))
+  await choose(page, RECEIPT)
+  await expect(page.getByRole('alert').filter({ hasText: 'receipt' })).toContainText('Your receipt didn’t go through. Check your connection and try again.')
+  await expect(reference(page)).toHaveValue('5555666677778')
+  await page.unroute(/\/b\//)
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByRole('alert').filter({ hasText: 'receipt' })).toHaveCount(0, { timeout: 15_000 })
+  await expect(reference(page)).toHaveValue('5555666677778')
+  await send(page).click()
+  await expect(title(page)).toHaveText('Payment sent')
+})
+
+test('a file that isn’t a picture is refused in words', async ({ page }) => {
+  await held(page)
+  await choose(page, { name: 'receipt.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not a picture') })
+  await expect(page.getByRole('alert').filter({ hasText: 'picture' })).toContainText('That file isn’t a picture we can use. Choose the screenshot of your receipt.')
+  await expect(send(page)).toBeDisabled()
+})
+
+test('a big picture is made smaller before it is sent', async ({ page }) => {
+  const { code } = await held(page)
+  const big = await page.evaluate(() => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 2400, height: 3600 })
+    const ink = canvas.getContext('2d')!
+    for (let i = 0; i < 40_000; i++) {
+      ink.fillStyle = `hsl(${(i * 47) % 360} 80% 50%)`
+      ink.fillRect((i * 137) % 2400, (i * 271) % 3600, 24, 24)
+    }
+    return canvas.toDataURL('image/png').split(',')[1]
+  })
+  await choose(page, { name: 'big.png', mimeType: 'image/png', buffer: Buffer.from(big, 'base64') })
+  await expect(page.getByText('Receipt added')).toBeVisible({ timeout: 18_000 })
+  const [{ size }] = await q(`select (metadata ->> 'size')::int size from storage.objects where bucket_id = 'receipts' and name like $1`, [`${code}/%`])
+  expect(size).toBeLessThan(1024 * 1024)
+})
+
+test('staff confirm, and the page follows by itself', async ({ page }) => {
+  await page.clock.install()
+  const { code } = await book()
+  await sendDirect(code)
+  await page.goto(`/b/${code}`)
+  await expect(title(page)).toHaveText('Payment sent')
+  const [{ id }] = await q('select id from bookings where booking_code = $1', [code])
+  await (await staff())('select confirm_payment($1, $2, 900, $3, $4, $5)', [randomUUID(), id, 'GCash', NUMBER, day(0)])
+  await page.clock.fastForward(31_000)
+  await expect(title(page)).toHaveText('You’re booked')
+  await expect(card(page).getByRole('img', { name: 'Step 3 of 3: confirmed' })).toBeVisible()
+})
+
+test('a hold that ran out still takes a receipt', async ({ page }) => {
+  const { code } = await book()
+  await expire(code)
+  await page.goto(`/b/${code}`)
+  await expect(title(page)).toHaveText('Your hold ran out')
+  await expect(page.getByText('Already paid? Add your receipt and staff will rebook or refund you.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Cancel booking' })).toHaveCount(0)
+  await choose(page, RECEIPT)
+  await expect(reference(page)).toHaveValue(NUMBER, { timeout: 15_000 })
+  await send(page).click()
+  await expect(title(page)).toHaveText('We have your receipt')
+  await expect(page.getByText('Staff are checking it')).toBeVisible()
+})
+
+test('a hold that runs out while the receipt is being added keeps what was typed', async ({ page }) => {
+  const { code } = await held(page)
+  await choose(page, 'tests/fixtures/blank.jpg')
+  await expect(page.getByText('Receipt added')).toBeVisible({ timeout: 15_000 })
+  await reference(page).fill(NUMBER)
+  await expire(code)
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await expect(title(page)).toHaveText('Your hold ran out')
+  await expect(reference(page)).toHaveValue(NUMBER)
+  await send(page).click()
+  await expect(title(page)).toHaveText('We have your receipt')
+})
+
+test('cancelling asks first, then opens the slot', async ({ page, context, baseURL }) => {
+  const { code } = await book({ start: 9, end: 10 })
+  await context.addCookies([{ name: 'l4_booking', value: code, url: baseURL! }])
+  await page.goto(`/b/${code}`)
+  await page.getByRole('button', { name: 'Cancel booking' }).click()
+  const ask = page.getByRole('alertdialog', { name: 'Cancel this booking?' })
+  await ask.getByRole('button', { name: 'Keep my booking' }).click()
+  await expect(ask).toBeHidden()
+  await page.getByRole('button', { name: 'Cancel booking' }).click()
+  await ask.getByRole('button', { name: 'Cancel booking' }).click()
+  await expect(title(page)).toHaveText('This booking was cancelled')
+  await page.goto(`/?day=${day(1)}`)
+  await expect(page.getByRole('button', { name: /^9 AM, 1 hour, ₱400/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /9 AM to 10 AM/ })).toHaveCount(0)
+})
+
+test('an unknown or badly formed link', async ({ page }) => {
+  for (const code of [randomUUID(), 'x', "1' or '1'='1"]) {
+    const answer = await page.goto(`/b/${encodeURIComponent(code)}`)
+    expect(answer?.status(), code).toBe(404)
+    await expect(title(page)).toHaveText('This page isn’t here')
+    await expect(page.getByRole('link', { name: 'See open hours' })).toHaveAttribute('href', '/')
+  }
+})
+
+test('the link stays private', async ({ page }) => {
+  const { code } = await held(page)
+  await sendDirect(code)
+  const answer = await page.goto(`/b/${code}`)
+  expect(answer?.headers()).toMatchObject({ 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex, nofollow' })
+  expect(answer?.headers()['cache-control']).toContain('no-store')
+  await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/)
+  const source = (await answer!.text()) + (await page.content())
+  for (const secret of ['Rico', 'Valdez', '9185550142', `${code}/x.jpg`, 'x.jpg']) expect(source, secret).not.toContain(secret)
+})
+
+test('every state shows the contact number', async ({ page }) => {
+  await q(`update settings set contact_number = '0917 555 0100'`)
+  const { code } = await book()
+  const look = async (heading: string | RegExp) => {
+    await page.goto(`/b/${code}`)
+    await expect(title(page)).toHaveText(heading)
+    await expect(page.getByRole('link', { name: 'Call' }).locator('visible=true')).toHaveAttribute('href', 'tel:09175550100')
+    await expectNoSideways(page)
+  }
+  await look(/^Pay by/)
+  await expire(code)
+  await look('Your hold ran out')
+  await sendDirect(code)
+  await look('We have your receipt')
+  await set(code, 'reference_checked_at = now()')
+  await look('This booking is closed')
+  await set(code, `status = 'cancelled'`)
+  await look('This booking was cancelled')
+  await set(code, `status = 'confirmed'`)
+  await look('You’re booked')
+  await set(code, `status = 'pending', reference_checked_at = null, hold_expires_at = null`)
+  await look('Payment sent')
+})

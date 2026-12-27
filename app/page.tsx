@@ -4,6 +4,7 @@ import { RefreshOnReturn } from '@/components/RefreshOnReturn'
 import { publicInfo, takenHours } from '@/lib/db/customer'
 import { addDays, manilaHour, manilaToday } from '@/lib/time'
 import { FindUs } from './_customer/FindUs'
+import { MyBooking } from './_customer/MyBooking'
 import { OpenHours } from './_customer/OpenHours'
 
 // Read from the database on every visit, never from a cache.
@@ -25,7 +26,8 @@ export default async function BookPage() {
         <Image src="/logo.webp" alt={info.venue_name} width={64} height={64} priority className="size-16 rounded-[15px] max-lg:row-span-2 lg:size-12 lg:rounded-xl" />
         <p className="text-[15px] text-muted max-lg:self-end lg:text-lg lg:font-semibold lg:text-ink">{info.venue_name}</p>
         <FindUs place={info} className="max-lg:hidden" bar />
-        <h1 className="text-[34px] leading-10 font-bold tracking-tight max-lg:self-start lg:col-span-full lg:text-5xl lg:leading-[54px]">Book a court</h1>
+        <h1 className="text-[34px] leading-10 font-bold tracking-tight max-lg:self-start lg:col-span-2 lg:min-h-[68px] lg:content-center lg:text-5xl lg:leading-[54px]">Book a court</h1>
+        <MyBooking today={today} />
       </header>
       <main>
         <OpenHours info={info} taken={taken} today={today} hourNow={manilaHour(now)} />
