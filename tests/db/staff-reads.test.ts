@@ -143,6 +143,18 @@ describe('settings', () => {
     await saveSettings({ gcash_number: '09190000000', gcash_qr_on: true })
     expect(await now()).toMatchObject(on)
   })
+  test('GCash details saved from a page that is behind are refused', async () => {
+    const [a, b] = [['Test', '09170000000', 'A'], ['Test', '09170000000', 'B']].map(([gcash_name, gcash_number, gcash_qr]) => ({ gcash_name, gcash_number, gcash_qr }))
+    const from = (x: typeof a) => ({ gcash_before: Object.values(x) })
+    await saveSettings({ ...a, gcash_qr_on: false })
+    await saveSettings({ ...b, gcash_qr_on: false, ...from(a) })
+    expect(await why(saveSettings({ ...a, gcash_qr_on: true, ...from(a) }))).toBe('gcash_changed')
+    expect(await now()).toMatchObject({ ...b, gcash_qr_on: false })
+    // The same save again, after its answer got lost.
+    expect(await why(saveSettings({ ...b, gcash_qr_on: false, ...from(a) }))).toBe('ok')
+    expect(await why(saveSettings({ ...b, gcash_qr_on: true, ...from(b) }))).toBe('ok')
+    expect(await now()).toMatchObject({ ...b, gcash_qr_on: true })
+  })
   test('shorter hours are allowed while later bookings exist', async () =>
     expect(await why(saveSettings({ close_hour: 17 }))).toBe('ok'))
 })

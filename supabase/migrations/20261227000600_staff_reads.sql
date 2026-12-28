@@ -114,6 +114,13 @@ begin
   select * into s from settings for update;
   old := s;
   s := jsonb_populate_record(s, coalesce(p_settings, '{}') - 'id');
+  -- What staff saw when they opened the page: name, number, QR code. If it changed since, they must look
+  -- again, or customers could be shown a code that nobody checked. The same save twice is fine.
+  if p_settings ? 'gcash_before'
+    and (p_settings -> 'gcash_before') <> jsonb_build_array(btrim(old.gcash_name), btrim(old.gcash_number), old.gcash_qr)
+    and (s.gcash_name, s.gcash_number, s.gcash_qr) is distinct from (old.gcash_name, old.gcash_number, old.gcash_qr) then
+    raise exception 'gcash_changed';
+  end if;
   -- From a page that was opened before the QR code was there. It may still pay the old account.
   if (s.gcash_name, s.gcash_number) is distinct from (old.gcash_name, old.gcash_number)
     and not coalesce(p_settings, '{}') ? 'gcash_qr_on' then

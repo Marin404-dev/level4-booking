@@ -39,6 +39,7 @@ export function SettingsForm({ saved }: { saved: Form }) {
   })
   /** The QR code went off because the account beside it changed. */
   const [checkQr, setCheckQr] = useState(false)
+  const [readingQr, setReadingQr] = useState(false)
   const account = (key: 'gcashName' | 'gcashNumber') => ({
     value: f[key],
     onChange: (value: string) => {
@@ -60,12 +61,12 @@ export function SettingsForm({ saved }: { saved: Form }) {
       className="flex flex-col gap-[18px] lg:gap-[26px]"
       onSubmit={(e) => {
         e.preventDefault()
-        save()
+        if (!readingQr) save()
       }}
     >
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-[34px] leading-[41px] font-bold tracking-tight lg:text-[38px] lg:leading-[45px]">Settings</h1>
-        <Button type="submit" disabled={pending} className="min-h-12 px-5">Save<span className="max-lg:hidden">&nbsp;changes</span></Button>
+        <Button type="submit" disabled={pending || readingQr} className="min-h-12 px-5">Save<span className="max-lg:hidden">&nbsp;changes</span></Button>
       </div>
       {problem ? <Alert title={problem} /> : <Refusal refusal={refusal} />}
       <div className="flex flex-col gap-7">
@@ -109,7 +110,7 @@ export function SettingsForm({ saved }: { saved: Form }) {
           <Text label="GCash name" {...account('gcashName')} max={100} />
           <Text label="GCash number" {...account('gcashNumber')} mode="tel" max={30} />
           <GcashQr
-            text={f.gcashQr} on={f.gcashQrOn} check={checkQr}
+            text={f.gcashQr} on={f.gcashQrOn} check={checkQr} reading={readingQr} onReading={setReadingQr}
             onChange={(change) => {
               setCheckQr(false)
               set(change)

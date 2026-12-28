@@ -44,9 +44,11 @@ test('only what changed is sent, so another person’s change is kept', () => {
     settings: { day_rate: 450, address: '12 Rizal St', payment_methods: ['GCash'] }, courts: [{ id: 2, name: 'Back court' }],
   })
 })
-test('a new GCash name or number always says whether the QR code still shows', () => {
-  const on = { ...good, gcashQr: paymentQr(), gcashQrOn: true }
-  expect(changedSettings(on, { ...on, gcashNumber: '0918 000 0000' }).settings).toEqual({ gcash_number: '0918 000 0000', gcash_qr_on: true })
-  expect(changedSettings(on, { ...on, gcashName: 'New', gcashQrOn: false }).settings).toEqual({ gcash_name: 'New', gcash_qr_on: false })
-  expect(changedSettings(on, { ...on, gcashQr: '', gcashQrOn: false }).settings).toEqual({ gcash_qr: '', gcash_qr_on: false })
+test('GCash details are saved together, with what they were, so nobody turns on a code they haven’t seen', () => {
+  const on = { ...good, gcashName: ' Level 4 ', gcashQr: paymentQr(), gcashQrOn: true }
+  const saved = { gcash_name: 'Level 4', gcash_number: '0917 000 0000', gcash_qr: on.gcashQr, gcash_qr_on: true, gcash_before: ['Level 4', '0917 000 0000', on.gcashQr] }
+  expect(changedSettings(on, { ...on, dayRate: '450' }).settings).toEqual({ day_rate: 450 })
+  expect(changedSettings(on, { ...on, gcashQrOn: false }).settings).toEqual({ ...saved, gcash_qr_on: false })
+  expect(changedSettings(on, { ...on, gcashNumber: '0918 000 0000' }).settings).toEqual({ ...saved, gcash_number: '0918 000 0000' })
+  expect(changedSettings(on, { ...on, gcashQr: '', gcashQrOn: false }).settings).toEqual({ ...saved, gcash_qr: '', gcash_qr_on: false })
 })

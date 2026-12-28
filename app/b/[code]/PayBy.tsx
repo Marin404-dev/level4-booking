@@ -21,13 +21,13 @@ export function PayBy({ heading, name, amount, picture, number }: {
   // Until one is picked, the screen's size decides: a phone can't scan itself. In CSS, so the page never jumps while it loads.
   const show = (side: Side) => (picked ? picked !== side && 'hidden' : side === 'qr' ? 'max-lg:hidden' : 'lg:hidden')
   return (
-    <section className="flex flex-col gap-2 lg:gap-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-2 lg:gap-2.5">
-        <h2 className="px-1 font-semibold lg:px-0 lg:text-lg short:text-[17px]">{heading}</h2>
+    <section className="flex flex-col gap-2 lg:gap-2.5 short:gap-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 lg:gap-2.5 short:gap-1.5">
+        <h2 className="px-1 font-semibold lg:px-0 lg:text-lg short:text-base">{heading}</h2>
         <Segmented
           label="How to pay" value={picked ?? (wide ? 'qr' : 'number')} onChange={pick}
           options={[{ value: 'qr', label: 'QR code' }, { value: 'number', label: 'Number' }]}
-          className="w-full short:w-auto short:[&>button]:h-8 short:[&>button]:px-2 short:[&>button]:text-sm"
+          className="w-full short:w-auto short:[&>button]:h-8 short:[&>button]:px-1.5 short:[&>button]:text-sm"
         />
       </div>
       <div className={cn('flex-col gap-2', show('qr') || 'flex', !picked && 'lg:flex')}>
@@ -75,7 +75,7 @@ function SaveQr({ picture }: { picture: string }) {
         e.preventDefault()
         const link = e.currentTarget
         navigator.share({ files }).catch((problem: Error) => {
-          if (problem.name === 'AbortError') return // They closed it.
+          if (['AbortError', 'InvalidStateError'].includes(problem.name)) return // They closed it, or it is open already.
           direct.current = true
           link.click()
         })

@@ -3,7 +3,7 @@ export const BOOKING_ERROR_CODES = [
   'outside_opening_hours', 'outside_booking_window', 'court_not_available', 'online_booking_off',
   'invalid_reference', 'receipt_required', 'invalid_receipt', 'too_many_receipts', 'not_found', 'not_accepted', 'not_staff', 'changed_by_someone_else',
   'reason_required', 'invalid_amount', 'invalid_method', 'invalid_status', 'invalid_outcome', 'already_checked', 'already_saved', 'future_payment', 'reference_used',
-  'invalid_settings', 'gcash_required', 'bot_check', 'signed_out', 'unknown',
+  'invalid_settings', 'gcash_required', 'gcash_changed', 'bot_check', 'signed_out', 'unknown',
 ] as const
 export type BookingErrorCode = (typeof BOOKING_ERROR_CODES)[number]
 

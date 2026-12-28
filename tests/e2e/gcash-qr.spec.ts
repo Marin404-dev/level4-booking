@@ -108,6 +108,38 @@ test.describe('in Settings', () => {
     await saveIt(page)
     expect(await q('select gcash_number, gcash_qr_on from settings')).toEqual([{ gcash_number: '0918 000 0000', gcash_qr_on: true }])
   })
+
+  test('a page that is behind can’t show a QR code that staff didn’t see there', async ({ staffPage: page }) => {
+    await q('update settings set gcash_qr = $1', [CODE])
+    await page.goto('/staff/settings')
+    await expect(gcash(page).getByText('Pays LEVEL FOUR')).toBeVisible()
+    const other = paymentQr({ name: 'SOMEONE ELSE' })
+    await q('update settings set gcash_qr = $1', [other])
+    await show(page).click()
+    await page.getByRole('button', { name: /^Save/ }).click()
+    await expect(page.getByRole('alert').filter({ hasText: 'Someone else changed the GCash details. Reload to see them.' })).toBeVisible()
+    expect(await saved()).toEqual({ gcash_qr: other, gcash_qr_on: false })
+    await page.getByRole('button', { name: 'Reload' }).click()
+    await expect(gcash(page).getByText('Pays SOMEONE ELSE')).toBeVisible()
+  })
+
+  test('nothing can be saved or removed while a picture is being read', async ({ staffPage: page }) => {
+    await q('update settings set gcash_qr = $1, gcash_qr_on = true', [CODE])
+    await page.goto('/staff/settings')
+    let go = () => {}
+    const wait = new Promise<void>((done) => (go = done))
+    await page.route(/\/_next\/static\/.*\.js/, async (route) => { // The part that reads QR codes is loaded when it is needed.
+      await wait
+      await route.continue()
+    })
+    await choose(page, 'new.png', await picture(paymentQr({ name: 'NEW CODE' })))
+    await expect(gcash(page).getByText('Reading…')).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Save/ })).toBeDisabled()
+    await expect(gcash(page).getByRole('button', { name: 'Remove QR code' })).toBeDisabled()
+    go()
+    await expect(gcash(page).getByText('Pays NEW CODE')).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Save/ })).toBeEnabled()
+  })
 })
 
 test.describe('on the payment step', () => {
@@ -196,16 +228,36 @@ test.describe('on the payment step', () => {
     await on()
     const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)' })
     await context.addInitScript(() => {
-      const shared: string[] = []
-      Object.assign(window, { shared })
-      Object.assign(navigator, { canShare: () => true, share: async (d: ShareData) => void shared.push(...d.files!.map((f) => `${f.name} ${f.type}`)) })
+      const look = { shared: [] as string[], fail: '' }
+      Object.assign(window, { look })
+      Object.assign(navigator, { canShare: () => true, share: async (d: ShareData) => {
+        look.shared.push(...d.files!.map((f) => `${f.name} ${f.type}`))
+        if (look.fail) throw new DOMException('', look.fail)
+      } })
     })
     const page = await context.newPage()
+    const loaded = page.waitForResponse((r) => r.url().includes('/gcash-qr') && r.request().resourceType() === 'fetch')
     await held(page)
+    await (await loaded).finished()
     await side(page, 'QR code').click()
-    await scan(page)
-    await page.getByRole('link', { name: 'Save QR' }).click()
-    await expect.poll(() => page.evaluate(() => (window as unknown as { shared: string[] }).shared)).toEqual(['gcash-qr.png image/png'])
+    const downloads: string[] = []
+    page.on('download', (d) => downloads.push(d.suggestedFilename()))
+    type Look = { look: { shared: string[]; fail: string } }
+    const tap = async (fail: string) => {
+      await page.evaluate((fail) => void ((window as unknown as Look).look.fail = fail), fail)
+      await page.getByRole('link', { name: 'Save QR' }).click()
+    }
+    const shared = () => page.evaluate(() => (window as unknown as Look).look.shared)
+    await tap('')
+    await expect.poll(shared).toEqual(['gcash-qr.png image/png'])
+    // Closed without choosing, or tapped twice: asked again the next time.
+    await tap('AbortError')
+    await tap('InvalidStateError')
+    await tap('')
+    await expect.poll(async () => (await shared()).length).toBe(4)
+    expect(downloads).toEqual([])
+    await tap('NotAllowedError')
+    await expect.poll(() => downloads).toEqual(['gcash-qr.png'])
     await context.close()
   })
 

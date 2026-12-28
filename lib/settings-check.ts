@@ -1,4 +1,4 @@
-import type { Settings } from './db/staff-types'
+import type { Settings, SettingsInput } from './db/staff-types'
 import { qrProblem } from './gcash-qr'
 import { normalizeMobile } from './mobile'
 
@@ -63,11 +63,15 @@ const toSettings = (f: SettingsForm) => ({
 /** Only what differs, so saving never undoes what someone else changed in the meantime. */
 export function changedSettings(before: SettingsForm, now: SettingsForm) {
   const old = toSettings(before)
-  const settings: Partial<Settings> = Object.fromEntries(
-    Object.entries(toSettings(now)).filter(([key, value]) => String(value) !== String(old[key as keyof typeof old])),
+  const next = toSettings(now)
+  const settings: SettingsInput = Object.fromEntries(
+    Object.entries(next).filter(([key, value]) => String(value) !== String(old[key as keyof typeof old])),
   )
-  // Said even when it didn't change: the database hides the QR code when this is missing.
-  if ('gcash_name' in settings || 'gcash_number' in settings) settings.gcash_qr_on = now.gcashQrOn
+  // These belong together: a QR code pays one account. The database refuses them if they changed since `before`.
+  if (['gcash_name', 'gcash_number', 'gcash_qr', 'gcash_qr_on'].some((key) => key in settings)) {
+    const { gcash_name, gcash_number, gcash_qr, gcash_qr_on } = next
+    Object.assign(settings, { gcash_name, gcash_number, gcash_qr, gcash_qr_on, gcash_before: [old.gcash_name, old.gcash_number, old.gcash_qr] })
+  }
   const courts = now.courts
     .map((c) => ({ id: c.id, name: c.name.trim() }))
     .filter((c) => c.name !== before.courts.find((b) => b.id === c.id)?.name)

@@ -20,7 +20,8 @@ export type Settings = {
   days_ahead: number; max_hours_per_day: number; hold_minutes: number
   gcash_name: string; gcash_number: string; gcash_qr: string; gcash_qr_on: boolean; payment_methods: string[]; online_booking_on: boolean
 }
-export type SettingsInput = Partial<Settings>
+/** `gcash_before`: the GCash name, number and QR code as they were when the page was opened. */
+export type SettingsInput = Partial<Settings> & { gcash_before?: [string, string, string] }
 export type Payment = { id: number; amount: number; method: string; reference_no: string | null; received_on: string }
 /** Another booking that carries the same GCash reference. */
 export type ReferenceUse = {

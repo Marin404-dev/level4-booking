@@ -22,16 +22,18 @@ function Drawing({ text }: { text: string }) {
 }
 
 /** Two rows: the QR code itself, and whether customers see it. Only the text inside the picture is kept. */
-export function GcashQr({ text, on, check, onChange }: {
+export function GcashQr({ text, on, check, reading, onReading, onChange }: {
   text: string
   on: boolean
   /** It went off because the GCash name or number changed. */
   check: boolean
+  /** A picture is being read. Saving waits for it, or the old code would be saved. */
+  reading: boolean
+  onReading: (reading: boolean) => void
   onChange: (change: { gcashQr?: string; gcashQrOn: boolean }) => void
 }) {
   const file = useRef<HTMLInputElement>(null)
   const [problem, setProblem] = useState<string | null>(null)
-  const [reading, setReading] = useState(false)
   const change = (to: Parameters<typeof onChange>[0]) => {
     setProblem(null)
     onChange(to)
@@ -40,7 +42,7 @@ export function GcashQr({ text, on, check, onChange }: {
   async function choose(chosen: File | undefined) {
     if (!chosen) return
     setProblem(null)
-    setReading(true)
+    onReading(true)
     try {
       const found = await readQrPicture(chosen)
       const wrong = found === null ? NO_CODE : qrProblem(found)
@@ -49,7 +51,7 @@ export function GcashQr({ text, on, check, onChange }: {
     } catch {
       setProblem(NOT_A_PICTURE)
     } finally {
-      setReading(false)
+      onReading(false)
     }
   }
 
@@ -77,7 +79,7 @@ export function GcashQr({ text, on, check, onChange }: {
             </div>
             <div className="ml-auto flex gap-3">
               {upload('Change')}
-              <TextButton aria-label="Remove QR code" className="text-danger!" onClick={() => change({ gcashQr: '', gcashQrOn: false })}>Remove</TextButton>
+              <TextButton aria-label="Remove QR code" disabled={reading} className="text-danger!" onClick={() => change({ gcashQr: '', gcashQrOn: false })}>Remove</TextButton>
             </div>
           </>
         ) : (
