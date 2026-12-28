@@ -1,9 +1,8 @@
 import { randomUUID } from 'node:crypto'
-import jsQR from 'jsqr'
-import type { Locator, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { book, day, mobile, server, staff } from '../db/support'
 import { formatClock, formatDayLong } from '../../lib/time'
-import { expect, expectNoSideways, isPhone, q, test } from './support'
+import { expect, expectNoSideways, isPhone, q, readQr, test } from './support'
 
 const RECEIPT = 'tests/fixtures/receipt.jpg'
 const NUMBER = '4012334588712'
@@ -17,21 +16,6 @@ const send = (page: Page) => page.getByRole('button', { name: 'Send receipt' })
 const card = (page: Page) => page.getByRole('region', { name: 'Your booking' })
 /** The first page's way back to a booking. */
 const mine = (page: Page) => page.locator('a[href^="/b/"]')
-/** What a phone's camera would read from it. */
-async function readQr(code: Locator) {
-  const pixels = await code.locator('svg').evaluate(async (svg) => {
-    const image = new Image()
-    image.src = 'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(svg))
-    await image.decode()
-    const canvas = Object.assign(document.createElement('canvas'), { width: 300, height: 300 })
-    const ink = canvas.getContext('2d')!
-    ink.fillStyle = 'white'
-    ink.fillRect(0, 0, 300, 300)
-    ink.drawImage(image, 20, 20, 260, 260)
-    return [...ink.getImageData(0, 0, 300, 300).data]
-  })
-  return jsQR(new Uint8ClampedArray(pixels), 300, 300)?.data
-}
 const held = async (page: Page, o: Parameters<typeof book>[0] = {}) => {
   const b = await book({ name: 'Rico Valdez', mobile: '0918 555 0142', ...o })
   await page.goto(`/b/${b.code}`)

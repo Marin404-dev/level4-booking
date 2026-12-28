@@ -104,13 +104,13 @@ export function AddReceipt({ code, title, added }: {
         }}
       />
       {busy === 'reading' ? (
-        <div role="status" className="flex min-h-[72px] items-center gap-3.5 rounded-2xl bg-(--group,white) px-4">
+        <div role="status" className="flex min-h-[72px] short:min-h-[54px] items-center gap-3.5 rounded-2xl bg-(--group,white) px-4">
           <Paper /><span className="animate-pulse font-medium">Reading your receipt…</span>
         </div>
       ) : hasPicture ? (
         <div ref={box} tabIndex={-1} role="group" aria-label="Your receipt" aria-describedby="reference-note" className="flex flex-col gap-2 outline-none">
           <Group>
-            <div className="flex min-h-[72px] items-center gap-3.5">
+            <div className="flex min-h-[72px] short:min-h-[54px] items-center gap-3.5">
               <Paper /><span className="flex-1 font-medium">Receipt added</span><TextButton onClick={pick}>Change</TextButton>
             </div>
             <Field label="Reference" htmlFor="reference">

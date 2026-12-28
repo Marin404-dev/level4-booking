@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
-import { book, day } from '../db/support'
-import { expect, expectFits, expectNoSideways, isPhone, q, test } from './support'
+import { book, day, server } from '../db/support'
+import { expect, expectFits, expectNoSideways, isPhone, q, readQr, test } from './support'
 
 // What is left of the screen under the browser's own bars, from a small laptop and a normal phone up.
 const SIZES = (page: Page) =>
@@ -96,5 +96,74 @@ test.describe('Book', () => {
     expect(await address.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0)
     await expect(findUs(page).getByText('Ask at the desk')).toBeVisible()
     await expectNoSideways(page)
+  })
+})
+
+test.describe('Booking pages', () => {
+  test.beforeEach(fillPlace)
+  const title = (page: Page) => page.getByRole('heading', { level: 1 })
+  const card = (page: Page) => page.getByRole('region', { name: 'Your booking' })
+  async function held(page: Page) {
+    const { code } = await book()
+    await page.goto(`/b/${code}`)
+    await expect(title(page)).toContainText('Pay by')
+    return code
+  }
+
+  test('Pay fits, on laptops', async ({ page }) => {
+    test.skip(isPhone(page), 'too much for one phone screen')
+    test.slow() // It reads a receipt.
+    await held(page)
+    await fitsEverywhere(page)
+    await page.locator('input[type=file]').setInputFiles('tests/fixtures/receipt.jpg')
+    await expect(page.getByText('Receipt added')).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByLabel('Reference')).toHaveValue('4012334588712')
+    await fitsEverywhere(page)
+  })
+
+  const send = (code: string) => server('select submit_reference($1, $2, $3)', [code, '4012334588712', `${code}/x.jpg`])
+  const set = (code: string, sql: string) => q(`update bookings set ${sql} where booking_code = $1`, [code])
+  const STATES: [heading: string, make: (code: string) => Promise<unknown>][] = [
+    ['Payment sent', send],
+    ['You’re booked', async (code) => { await send(code); await set(code, `status = 'confirmed'`) }],
+    ['Your hold ran out', (code) => set(code, `hold_expires_at = now() - interval '1 hour'`)],
+    ['This booking was cancelled', (code) => set(code, `status = 'cancelled'`)],
+  ]
+  for (const [heading, make] of STATES) {
+    test(`it fits: ${heading}`, async ({ page }) => {
+      const { code } = await book()
+      await make(code)
+      await page.goto(`/b/${code}`)
+      await expect(title(page)).toHaveText(heading)
+      await fitsEverywhere(page)
+    })
+  }
+
+  test('the rules are one row above the card and the payment, on laptops', async ({ page }) => {
+    test.skip(isPhone(page), 'phones have them in a list')
+    await held(page)
+    const tops = []
+    for (const name of ['No refunds', '24 hours to move it', '15 minutes late']) tops.push((await box(page.getByRole('heading', { name }))).y)
+    expect(new Set(tops).size).toBe(1)
+    expect(tops[0]).toBeLessThan((await box(card(page))).y)
+    expect(tops[0]).toBeLessThan((await box(page.getByRole('heading', { name: /^1\. Send/ }))).y)
+  })
+
+  test('the QR code is under the card, beside Cancel, and opens this booking', async ({ page }) => {
+    test.skip(isPhone(page), 'a phone can’t scan itself')
+    await page.setViewportSize({ width: 1366, height: 641 })
+    await held(page)
+    const qr = page.getByRole('img', { name: 'QR code of this page' })
+    const [code, cancel, booking] = [await box(qr), await box(page.getByRole('button', { name: 'Cancel booking' })), await box(card(page))]
+    expect(code.y).toBeGreaterThanOrEqual(booking.y + booking.height)
+    expect(cancel.y).toBeGreaterThan(code.y)
+    expect(cancel.y + cancel.height).toBeLessThan(code.y + code.height)
+    expect(await readQr(qr)).toBe(page.url())
+  })
+
+  test('each link and button is there once', async ({ page }) => {
+    await held(page)
+    for (const name of ['All times', 'Map', 'Call 0917 555 0100']) await expect(page.getByRole('link', { name }), name).toHaveCount(1)
+    for (const name of ['All house rules', 'Cancel booking']) await expect(page.getByRole('button', { name }), name).toHaveCount(1)
   })
 })
