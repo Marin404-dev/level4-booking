@@ -23,7 +23,7 @@ export function FindUs({ place, className }: { place: Pick<PublicInfo, 'address'
       {contact_number && (
         <div className={cn('flex min-h-11 min-w-0 items-center gap-1', phone && 'max-lg:flex-none')}>
           <span className={cn('min-w-0 wrap-anywhere', phone && hasPlace && 'max-lg:hidden')}>{contact_number}</span>
-          {phone && <a href={`tel:${phone}`} aria-label={`Call ${contact_number}`} className={link}>Call</a>}
+          {phone && <a href={`tel:${phone}`} aria-label={`Call ${contact_number}`} className={cn(link, '-mr-1')}>Call</a>}
         </div>
       )}
     </section>

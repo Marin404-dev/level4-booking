@@ -5,7 +5,7 @@ export function OpenOnPhone({ qr, title, children }: { qr: string; title: string
       <div role="img" aria-label="QR code of this page" className="size-[104px] flex-none short:size-21 [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: qr }} />
       <p className="flex flex-col gap-0.5">
         <strong className="font-semibold">{title}</strong>
-        <span className="text-[15px] text-muted">{children}</span>
+        <span className="text-[15px] text-balance text-muted">{children}</span>
       </p>
     </div>
   )

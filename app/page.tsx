@@ -24,7 +24,7 @@ export default async function BookPage() {
       <header className="grid grid-cols-[auto_1fr] items-center gap-x-3.5 lg:grid-cols-[auto_1fr_auto] lg:gap-x-3">
         <Image src="/logo.webp" alt={info.venue_name} width={64} height={64} priority className="row-span-2 size-16 rounded-[15px] lg:size-15" />
         <p className="self-end text-[15px] text-muted">{info.venue_name}</p>
-        <h1 className="self-start text-[34px] leading-10 font-bold tracking-tight">Book a court</h1>
+        <h1 className="col-start-2 self-start text-[34px] leading-10 font-bold tracking-tight">Book a court</h1>
         <MyBooking today={today} />
       </header>
       <main>

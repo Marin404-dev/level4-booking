@@ -67,6 +67,19 @@ test.describe('Book', () => {
     }
   })
 
+  test('the title is right under the venue’s name, with and without a booking', async ({ page }) => {
+    const look = async () => {
+      const [name, title] = [await box(page.getByText('Level 4 Pickleball', { exact: true })), await box(page.getByRole('heading', { level: 1 }))]
+      expect(title.x).toBe(name.x)
+      expect(title.y - (name.y + name.height)).toBeLessThan(4)
+      expect(title.y).toBeGreaterThan(name.y)
+    }
+    await page.goto(`/?day=${day(1)}`)
+    await look()
+    await comeBack(page)
+    await look()
+  })
+
   test('the rates, house rules and address come in that order', async ({ page }) => {
     await page.goto(`/?day=${day(1)}`)
     const [rates, rules, place] = [await box(page.getByText(/^₱400 an hour/)), await box(page.getByRole('button', { name: 'House rules' })), await box(findUs(page))]
