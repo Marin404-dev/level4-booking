@@ -137,6 +137,61 @@ test('the first page remembers the booking', async ({ page, context }) => {
   await expect(send(again)).toBeVisible()
 })
 
+test.describe('taking a hold that ran out off the first page', () => {
+  const remove = (page: Page) => page.getByRole('button', { name: 'Remove this booking from the page' })
+  const remembered = async (page: Page) => {
+    const { code } = await held(page)
+    await expire(code)
+    await page.goto(`/?day=${day(1)}`)
+    await expect(mine(page)).toContainText('Hold ran out')
+    return code
+  }
+
+  test('× takes it away for good, and only there', async ({ page, context }) => {
+    const code = await remembered(page)
+    const x = (await remove(page).boundingBox())!
+    expect(Math.min(x.width, x.height)).toBeGreaterThanOrEqual(44)
+    await expectNoSideways(page)
+    await remove(page).click()
+    await expect(mine(page)).toHaveCount(0)
+    await expect(remove(page)).toHaveCount(0)
+    expect((await context.cookies()).filter((c) => c.name === 'l4_booking')).toEqual([])
+    await page.reload()
+    await expect(title(page)).toHaveText('Book a court')
+    await expect(mine(page)).toHaveCount(0)
+    expect(await q('select count(*) from bookings where booking_code = $1', [code])).toEqual([{ count: 1 }])
+    await page.goto(`/b/${code}`)
+    await expect(title(page)).toHaveText('Your hold ran out')
+  })
+
+  test('the rest of the card still opens the booking', async ({ page }) => {
+    const code = await remembered(page)
+    await mine(page).click()
+    await expect(page).toHaveURL(new RegExp(`/b/${code}$`))
+  })
+
+  test('only a hold that ran out has the ×', async ({ page }) => {
+    const { code } = await held(page)
+    const look = async (status: string) => {
+      await page.goto('/')
+      await expect(mine(page)).toContainText(status)
+      await expect(remove(page)).toHaveCount(0)
+    }
+    await look('Pay by')
+    await sendDirect(code)
+    await look('Checking')
+    await set(code, `status = 'confirmed'`)
+    await look('Confirmed')
+  })
+
+  test('a booking staff confirmed meanwhile stays', async ({ page }) => {
+    const code = await remembered(page)
+    await set(code, `status = 'confirmed', hold_expires_at = null`)
+    await remove(page).click()
+    await expect(mine(page)).toContainText('Confirmed')
+  })
+})
+
 test('add a receipt, check the number, send it', async ({ page }) => {
   const { code } = await held(page)
   await expect(send(page)).toBeDisabled()

@@ -2,7 +2,7 @@
 import { refresh } from 'next/cache'
 import { cookies } from 'next/headers'
 import { z } from 'zod'
-import { bookOnline, publicInfo } from '@/lib/db/customer'
+import { bookOnline, customerBooking, publicInfo } from '@/lib/db/customer'
 import { BookingError, type BookingErrorCode } from '@/lib/db/errors'
 import { messageFor, type Result } from '@/lib/db/messages'
 import { normalizeMobile } from '@/lib/mobile'
@@ -23,6 +23,16 @@ const hold = z.object({
   token: z.string().max(4000),
 })
 export type HoldInput = z.infer<typeof hold>
+
+/** Forgets this phone's or computer's booking once its hold ran out. Its link keeps working. */
+export async function forgetMyBooking() {
+  const store = await cookies()
+  const code = store.get(MY_BOOKING)?.value
+  // Asked again: staff may have given the slot back since the page loaded.
+  const booking = code ? await customerBooking(code).catch(() => null) : null
+  if (booking?.state === 'expired') store.delete(MY_BOOKING)
+  refresh()
+}
 
 /** Holds a slot for a customer. Checks what they typed first, then the bot check, because each token works once. */
 export async function holdSlot(input: HoldInput): Promise<Result<{ code: string }>> {
