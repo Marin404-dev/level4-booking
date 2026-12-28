@@ -8,6 +8,7 @@ import type { PublicInfo, TakenHour } from '@/lib/db/customer'
 import { ratesLine } from '@/lib/pricing'
 import { formatDayLong } from '@/lib/time'
 import { BookingPanel, type Customer } from './BookingPanel'
+import { DayOverview } from './DayOverview'
 import { DayStrip } from './DayStrip'
 import { FindUs } from './FindUs'
 import { HouseRules } from './HouseRules'
@@ -53,7 +54,7 @@ export function OpenHours({ info, taken, today, hourNow }: { info: PublicInfo; t
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-8">
         <div className="flex min-w-0 flex-1 flex-col gap-3 lg:gap-[18px] short:gap-3.5">
           <section aria-label="Open hours" className="flex flex-col gap-3 lg:gap-[18px] short:gap-3.5">
-            <div className="flex flex-col-reverse gap-[22px] lg:flex-row lg:items-center lg:justify-between lg:gap-6">
+            <div className="flex flex-col-reverse gap-3.5 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
               <div aria-live="polite" className="flex flex-col gap-px">
                 <h2 className="text-xl leading-[26px] font-semibold tracking-tight lg:text-2xl lg:leading-[30px]">{formatDayLong(shown.day)}</h2>
                 <p className="text-[15px] text-muted lg:text-base">
@@ -65,6 +66,7 @@ export function OpenHours({ info, taken, today, hourNow }: { info: PublicInfo; t
               <LengthPicker longest={longest} hours={hours} onPick={(n) => show({ hours: n })} />
             </div>
             {gone && <Alert title={gone} />}
+            <DayOverview day={shown} courts={info.courts} picked={pick && { ...pick, hours }} />
             <StartTimes
               times={startTimes(shown, hours)}
               hours={hours}

@@ -151,3 +151,89 @@ test('when the hours can’t be read, the page says so and can try again', async
   await page.getByRole('button', { name: 'Try again' }).click()
   await expect(page.getByRole('heading', { name: 'Book a court' })).toBeVisible()
 })
+
+test.describe('the day at a glance', () => {
+  const picture = (page: Page) => page.getByRole('img', { name: /^Court 1, / })
+  /** The hours that look like this, by row. */
+  const hours = (page: Page, look: string) =>
+    picture(page).locator(`[data-look=${look}]`).evaluateAll((all) => all.map((e) => `${e.getAttribute('data-court')}: ${e.getAttribute('data-hour')}`))
+  const expectHours = (page: Page, look: string, list: string[]) => expect.poll(() => hours(page, look)).toEqual(list)
+
+  test('shows which court is taken when, also while the other one is free', async ({ page }) => {
+    await take(1, day(1), 9, 11)
+    await take(2, day(1), 14, 15)
+    await page.goto(`/?day=${day(1)}`)
+    await expect(picture(page)).toHaveAccessibleName('Court 1, taken 9 AM to 11 AM. Court 2, taken 2 PM to 3 PM.')
+    await expectHours(page, 'taken', ['1: 9', '1: 10', '2: 14'])
+    await expect(time(page, '9 AM')).toContainText('₱400') // Court 2 is free.
+  })
+
+  test('closed hours look the same as booked ones', async ({ page }) => {
+    await take(1, day(1), 9, 10)
+    await q(`insert into bookings (kind, court_id, play_date, start_hour, end_hour, status, amount_due, notes) values ('closure', 2, $1, 9, 10, 'confirmed', 0, 'Roof repairs')`, [day(1)])
+    await page.goto(`/?day=${day(1)}`)
+    await expectHours(page, 'taken', ['1: 9', '2: 9'])
+    const [booked, closed] = await picture(page).locator('[data-look=taken]').evaluateAll((all) => all.map((e) => [e.className, getComputedStyle(e).backgroundColor].join()))
+    expect(closed).toBe(booked)
+    expect(booked).toContain('rgb(23, 48, 60)')
+  })
+
+  test('the picked hours light up on the picked court', async ({ page }) => {
+    await page.goto(`/?day=${day(1)}&hours=2`)
+    await expectHours(page, 'picked', [])
+    await time(page, '11 AM').click()
+    // Behind the sheet on a phone, so found by what they are, not by role.
+    const lit = () => page.locator('[data-look=picked]').evaluateAll((all) => all.map((e) => `${e.getAttribute('data-court')}: ${e.getAttribute('data-hour')}`))
+    await expect.poll(lit).toEqual(['1: 11', '1: 12'])
+    await page.getByRole('button', { name: 'Court 2' }).click()
+    await expect.poll(lit).toEqual(['2: 11', '2: 12'])
+  })
+
+  test('follows the day, and shows what was booked meanwhile', async ({ page }) => {
+    await take(1, day(2), 9, 10)
+    await page.goto(`/?day=${day(1)}`)
+    await expect(picture(page)).toHaveAccessibleName('Court 1, nothing taken. Court 2, nothing taken.')
+    await dayTile(page, 2).click()
+    await expectHours(page, 'taken', ['1: 9'])
+    await take(2, day(2), 20, 21)
+    await comeBack(page)
+    await expectHours(page, 'taken', ['1: 9', '2: 20'])
+  })
+
+  test('is left out when the day is over', async ({ page }) => {
+    await q('update settings set open_hour = 0, close_hour = 1')
+    await page.goto(`/?day=${day(1)}`)
+    await expectHours(page, 'open', ['1: 0', '2: 0'])
+    await dayTile(page, 0).click()
+    await expect(page.getByText('No open hours left this day.')).toBeVisible()
+    await expect(picture(page)).toHaveCount(0)
+  })
+
+  test('shows while online booking is off, without a court that is switched off', async ({ page }) => {
+    await take(2, day(1), 9, 10)
+    await q('update settings set online_booking_on = false')
+    await q('update courts set is_active = false where id = 2')
+    await page.goto(`/?day=${day(1)}`)
+    await expect(picture(page)).toHaveAccessibleName('Court 1, nothing taken.')
+    await q('update courts set is_active = false where true')
+    await page.reload()
+    await expect(page.getByRole('heading', { name: formatDayLong(day(1)) })).toBeVisible()
+    await expect(page.locator('[data-look]')).toHaveCount(0)
+  })
+
+  test('open around the clock, with a long court name, every hour still has room', async ({ page }) => {
+    test.skip(isPhone(page), 'sets its own widths')
+    await q('update settings set open_hour = 0, close_hour = 24')
+    await q(`update courts set name = 'Court 1, the covered one near the entrance and the parking' where id = 1`)
+    await page.goto(`/?day=${day(1)}`)
+    for (const width of [360, 390, 768, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 800 })
+      await test.step(`${width}px`, async () => {
+        await expectNoSideways(page)
+        const widths = await picture(page).locator('[data-look]').evaluateAll((all) => all.map((e) => e.getBoundingClientRect().width))
+        expect(widths).toHaveLength(48)
+        expect(Math.min(...widths)).toBeGreaterThanOrEqual(6)
+      })
+    }
+  })
+})
