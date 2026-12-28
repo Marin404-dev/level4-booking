@@ -1,15 +1,23 @@
 'use client'
 import { useRouter } from 'next/navigation'
-import { createContext, useContext, useEffect, useRef, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useSyncExternalStore, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { CloseButton, cn } from './ui'
 
-const WIDE = '(min-width: 1024px)'
+const WIDE = '(min-width: 64rem)' // The same as `lg:`.
 const subscribe = (onChange: () => void) => {
   const query = matchMedia(WIDE)
   query.addEventListener('change', onChange)
   return () => query.removeEventListener('change', onChange)
 }
 export const useIsWide = () => useSyncExternalStore(subscribe, () => matchMedia(WIDE).matches, () => true)
+
+/**
+ * Closes a dialog when the page changes between its phone and its wide layout, as when a tablet is turned.
+ * Its button may be gone in the other one, and an open dialog that can't be seen would block the whole page.
+ */
+export function useCloseWhenTurned(dialog: RefObject<HTMLDialogElement | null>) {
+  useEffect(() => subscribe(() => dialog.current?.close()), [dialog])
+}
 
 const Close = createContext<() => void>(() => {})
 /** Closes the panel this is in. */
@@ -82,7 +90,7 @@ export function SidePanel({ open, label, onClose, idle, children }: {
         aria-label={label}
         onKeyDown={onKeyDown}
         className={cn(
-          'no-bar outline-none [--group:white] lg:rounded-[26px] lg:bg-white lg:p-6 lg:[--group:var(--color-page)]',
+          'no-bar outline-none [--group:white] lg:rounded-[26px] lg:bg-white lg:p-6 short:p-5 lg:[--group:var(--color-page)]',
           'max-lg:absolute max-lg:inset-x-0 max-lg:bottom-0 max-lg:mx-auto max-lg:max-h-[calc(100dvh-28px)] max-lg:max-w-[560px]',
           'max-lg:animate-rise max-lg:overflow-y-auto max-lg:rounded-t-[28px] max-lg:bg-page max-lg:px-5 max-lg:pt-[22px] max-lg:pb-[max(26px,env(safe-area-inset-bottom))]',
         )}

@@ -12,7 +12,7 @@ const HOLES = [[0, 0], [5.6, 0], [2.8, 4.8], [-2.8, 4.8], [-5.6, 0], [-2.8, -4.8
 export function BookingCard({ booking: b, step }: { booking: CustomerBooking; step?: 1 | 2 | 3 }) {
   const at = step && REACHED[step - 1]
   return (
-    <section aria-label="Your booking" className="flex flex-col gap-4 rounded-3xl bg-ink px-5 pt-[18px] pb-4 text-white shadow-[0_14px_28px_-14px_rgba(11,24,34,0.7)] lg:gap-[26px] lg:rounded-[28px] lg:px-[30px] lg:pt-7 lg:pb-6">
+    <section aria-label="Your booking" className="flex flex-col gap-4 rounded-3xl bg-ink px-5 pt-[18px] pb-4 text-white shadow-[0_14px_28px_-14px_rgba(11,24,34,0.7)] lg:gap-[26px] lg:rounded-[28px] lg:px-[30px] lg:pt-7 lg:pb-6 short:gap-[18px] short:pt-5 short:pb-[18px]">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5 lg:gap-[3px]">
           <strong className="text-[25px] leading-[30px] font-bold tracking-tight lg:text-4xl lg:leading-[42px]">{formatRange(b.start_hour, b.end_hour)}</strong>

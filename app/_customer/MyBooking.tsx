@@ -24,7 +24,7 @@ export async function MyBooking({ today }: { today: string }) {
   const status = booking && booking.play_date >= today && label(booking)
   if (!booking || !status) return null
   return (
-    <Link href={`/b/${code}`} prefetch={false} className="press flex min-h-[68px] items-center justify-between gap-3 rounded-[18px] bg-ink px-4 py-3 text-white max-lg:col-span-full max-lg:mt-[22px] lg:w-[392px] lg:justify-self-end">
+    <Link href={`/b/${code}`} prefetch={false} className="press flex min-h-[68px] items-center justify-between gap-3 rounded-[18px] bg-ink px-4 py-3 text-white max-lg:col-span-full max-lg:mt-3.5 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:min-h-15 lg:w-[392px] lg:py-1.5">
       <span className="flex min-w-0 flex-col gap-0.5">
         <strong className="font-semibold">{formatRange(booking.start_hour, booking.end_hour)}</strong>
         <span className="text-[15px] wrap-anywhere">{booking.court_name}, {formatDayShort(booking.play_date)}</span>

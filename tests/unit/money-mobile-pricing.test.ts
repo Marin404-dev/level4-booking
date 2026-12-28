@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { normalizeMobile, showMobile } from '@/lib/mobile'
+import { normalizeMobile, phoneIn, showMobile } from '@/lib/mobile'
 import { peso } from '@/lib/money'
 import { priceFor, ratesLine } from '@/lib/pricing'
 
@@ -27,4 +27,18 @@ test('the rates in one line, leaving out one that never applies', () => {
   expect(ratesLine({ ...rates, ...hours, night_rate: 400 })).toBe('₱400 an hour.')
   expect(ratesLine({ ...rates, ...hours, night_start_hour: 21 })).toBe('₱400 an hour.')
   expect(ratesLine({ ...rates, ...hours, night_start_hour: 9 })).toBe('₱500 an hour.')
+})
+
+test.each([
+  ['0917 555 0100', '09175550100'],
+  ['+63 917-555-0100', '+639175550100'],
+  ['(02) 8123 4567', '0281234567'],
+  ['0917 555 0100 (Globe)', '09175550100'],
+  ['0917 555 0100 / 0918 555 0101', null],
+  ['0917 555 0100 0918 555 0101', null],
+  ['FB: Level 4 Pickleball', null],
+  ['Ask at the desk, 9 to 21', null],
+  ['', null],
+])('the one number to call in “%s” is %s', (text, number) => {
+  expect(phoneIn(text)).toBe(number)
 })

@@ -5,8 +5,9 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { z } from 'zod'
 import { FindUs } from '@/app/_customer/FindUs'
+import { HouseRules } from '@/app/_customer/HouseRules'
 import { RefreshOnReturn } from '@/components/RefreshOnReturn'
-import { buttonClass, Chevron, Group } from '@/components/ui'
+import { buttonClass, Chevron, cn, Group } from '@/components/ui'
 import { customerBooking, publicInfo, type CustomerBooking } from '@/lib/db/customer'
 import { qrSvg } from '@/lib/qr'
 import { latestReceipt } from '@/lib/receipts/store'
@@ -44,6 +45,10 @@ function viewOf(b: CustomerBooking): View {
   }
 }
 
+function AllTimes({ className }: { className?: string }) {
+  return <Link href="/" className={cn('-ml-1 flex min-h-11 items-center gap-1.5 pr-2 pl-1 text-link underline-offset-3 hover:underline', className)}><Chevron to="left" />All times</Link>
+}
+
 export default async function PrivateBookingPage({ params }: PageProps<'/b/[code]'>) {
   const code = (await params).code.toLowerCase()
   if (!z.uuid().safeParse(code).success) notFound()
@@ -61,29 +66,41 @@ export default async function PrivateBookingPage({ params }: PageProps<'/b/[code
   const over = state === 'expired' || state === 'late_closed' || state === 'cancelled'
 
   return (
-    <div className="mx-auto flex max-w-[1184px] flex-col gap-[18px] px-5 pt-4 pb-8 lg:gap-7 lg:px-8 lg:pt-[18px] lg:pb-12">
+    <div className="mx-auto flex max-w-[1184px] flex-col gap-3.5 px-5 pt-2.5 pb-3 lg:gap-7 lg:px-8 lg:pt-[18px] lg:pb-12 short:gap-3 short:pt-2.5 short:pb-2.5">
       {(state === 'held' || state === 'sent' || state === 'late') && <RefreshOnReturn everySeconds={30} />}
       <div className="flex items-center justify-between gap-6 max-lg:hidden">
-        <Link href="/" className="flex flex-none items-center gap-3 text-lg font-semibold">
-          <Image src="/logo.webp" alt="" width={48} height={48} className="rounded-xl" />{info.venue_name}
-        </Link>
-        <FindUs place={info} bar />
-      </div>
-      <header className="flex flex-col items-start gap-1 lg:gap-1.5">
-        <Link href="/" className="-ml-1 flex min-h-11 items-center gap-1.5 pr-2 pl-1 text-link underline-offset-3 hover:underline"><Chevron to="left" />All times</Link>
-        <div aria-live="polite" className="flex flex-col gap-1 lg:gap-1.5">
-          <h1 className="text-[34px] leading-[41px] font-bold tracking-tight lg:text-5xl lg:leading-[54px]">{view.title}</h1>
-          <p className="leading-[22px] text-muted lg:text-lg">{view.text}</p>
+        <div className="flex flex-none items-center gap-7">
+          <Link href="/" className="flex items-center gap-3 text-lg font-semibold">
+            <Image src="/logo.webp" alt="" width={48} height={48} className="rounded-xl" />{info.venue_name}
+          </Link>
+          <AllTimes />
         </div>
+        <FindUs place={info} className="lg:justify-end" />
+      </div>
+      <header className="flex items-end justify-between gap-6">
+        <div className="flex min-w-0 flex-col items-start gap-1 lg:gap-1.5">
+          <AllTimes className="lg:hidden" />
+          <div aria-live="polite" className="flex flex-col gap-1 lg:gap-1.5">
+            <h1 className="text-[34px] leading-[41px] font-bold tracking-tight lg:text-5xl lg:leading-[54px] short:text-[38px] short:leading-[44px]">{view.title}</h1>
+            <p className="leading-[22px] text-muted lg:text-lg">{view.text}</p>
+          </div>
+        </div>
+        {paying && <HouseRules settings={info} label="All house rules" className="-mr-1 -mb-2.5 flex-none max-lg:hidden" />}
       </header>
-      <main className="flex flex-col gap-[18px] lg:flex-row lg:items-start lg:gap-8">
+      {paying && <BeforePaying settings={info} row />}
+      <main className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-8">
         <div className="flex min-w-0 flex-1 flex-col gap-3.5">
           <BookingCard booking={booking} step={view.step} />
-          {paying && <div className="flex flex-col max-lg:hidden"><CancelBooking code={code} /></div>}
+          {paying && (
+            <div className="flex items-center justify-between gap-4 max-lg:hidden">
+              <OpenOnPhone qr={qr} title="Easier on your phone?">Scan to open this booking there, then pay and add your receipt.</OpenOnPhone>
+              <div className="flex-none"><CancelBooking code={code} /></div>
+            </div>
+          )}
         </div>
-        <div className="flex flex-col gap-[18px] empty:hidden lg:w-[clamp(312px,31vw,392px)] lg:flex-none lg:gap-[22px] lg:rounded-[26px] lg:bg-white lg:p-6 lg:[--group:var(--color-page)]">
+        <div className="flex flex-col gap-[18px] empty:hidden lg:w-[clamp(312px,31vw,392px)] lg:flex-none lg:gap-[22px] lg:rounded-[26px] lg:bg-white lg:p-6 lg:[--group:var(--color-page)] short:gap-3 short:px-5 short:pt-3.5 short:pb-4">
           {paying && <BeforePaying settings={info} />}
-          {paying && <PayTo booking={booking} qr={qr} />}
+          {paying && <PayTo booking={booking} />}
           {state === 'expired' && <p className="px-1 lg:px-0">Already paid? Add your receipt and staff will rebook or refund you.</p>}
           {/* The same one before and after the hold runs out, so nothing typed is lost in between. */}
           {adding && <AddReceipt key="receipt" code={code} added={added} title={paying ? '2. Add your receipt' : 'Add your receipt'} />}

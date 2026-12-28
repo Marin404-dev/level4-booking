@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
-import { test as base, expect, type BrowserContext, type Page } from '@playwright/test'
+import jsQR from 'jsqr'
+import { test as base, expect, type BrowserContext, type Locator, type Page } from '@playwright/test'
 import { q } from '../db/support' // refuses any database that isn't on this computer
 
 if (existsSync('.env.local')) process.loadEnvFile('.env.local')
@@ -107,5 +108,37 @@ export const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 1024
 export async function expectNoSideways(page: Page) {
   const extra = () => [document.documentElement, ...document.querySelectorAll('dialog[open], [role=dialog]')].map((e) => e.scrollWidth - e.clientWidth)
   expect(Math.max(...(await page.evaluate(extra)))).toBe(0)
+}
+/** Everything on the page shows without scrolling down. */
+export const expectFits = (page: Page) =>
+  expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBe(0)
+/** What is really on the screen there, each pixel drawn `scale` times as wide and high. */
+export async function pixels(page: Page, clip: { x: number; y: number; width: number; height: number }, scale = 1) {
+  const png = (await page.screenshot({ clip })).toString('base64')
+  return page.evaluate(async ({ png, scale }) => {
+    const image = new Image()
+    image.src = `data:image/png;base64,${png}`
+    await image.decode()
+    const canvas = Object.assign(document.createElement('canvas'), { width: image.width * scale, height: image.height * scale })
+    const ink = canvas.getContext('2d')!
+    ink.imageSmoothingEnabled = false
+    ink.drawImage(image, 0, 0, canvas.width, canvas.height)
+    return { width: canvas.width, height: canvas.height, data: [...ink.getImageData(0, 0, canvas.width, canvas.height).data] }
+  }, { png, scale })
+}
+/** What a phone's camera would read from a QR code. */
+export async function readQr(code: Locator) {
+  const pixels = await code.locator('svg').evaluate(async (svg) => {
+    const image = new Image()
+    image.src = 'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(svg))
+    await image.decode()
+    const canvas = Object.assign(document.createElement('canvas'), { width: 300, height: 300 })
+    const ink = canvas.getContext('2d')!
+    ink.fillStyle = 'white'
+    ink.fillRect(0, 0, 300, 300)
+    ink.drawImage(image, 20, 20, 260, 260)
+    return [...ink.getImageData(0, 0, 300, 300).data]
+  })
+  return jsQR(new Uint8ClampedArray(pixels), 300, 300)?.data
 }
 export { expect, q }

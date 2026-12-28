@@ -113,8 +113,11 @@ test('a page left open keeps itself fresh', async ({ page }) => {
   await page.goto(`/?day=${day(1)}`)
   await expect(time(page, '9 AM')).toContainText('₱400')
   await takeBoth(day(1), 9, 10)
-  await page.clock.fastForward(61_000)
-  await expect(time(page, '9 AM')).toContainText('Taken')
+  // The minute may only start counting after this: the times show before the page's scripts have run.
+  await expect(async () => {
+    await page.clock.fastForward(61_000)
+    await expect(time(page, '9 AM')).toContainText('Taken', { timeout: 1_000 })
+  }).toPass()
 })
 
 test('odd addresses show today and 1 hour', async ({ page }) => {

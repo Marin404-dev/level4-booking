@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { book, server } from '../db/support'
-import { expect, expectNoSideways, q, test } from './support'
+import { expect, expectNoSideways, isPhone, q, test } from './support'
 
 const RECEIPT = 'tests/fixtures/receipt.jpg'
 const before = (page: Page) => page.getByRole('region', { name: 'Before you pay' })
@@ -49,6 +49,21 @@ test('the last rule can be reached on a short screen', async ({ page }) => {
   await last.scrollIntoViewIfNeeded()
   await expect(last).toBeInViewport({ ratio: 1 })
 })
+
+for (const [button, dialog] of [['All house rules', 'dialog'], ['Cancel booking', 'alertdialog']] as const) {
+  test(`turning a tablet never leaves the page stuck: ${button}`, async ({ page }) => {
+    test.skip(isPhone(page), 'sets its own sizes')
+    const { code } = await book()
+    await page.setViewportSize({ width: 820, height: 1180 })
+    await page.goto(`/b/${code}`)
+    await page.getByRole('button', { name: button }).click()
+    await expect(page.getByRole(dialog)).toBeVisible()
+    await page.setViewportSize({ width: 1180, height: 820 })
+    await expect(page.locator('dialog[open]')).toHaveCount(0)
+    await page.getByRole('button', { name: button }).click()
+    await expect(page.getByRole(dialog)).toBeVisible()
+  })
+}
 
 test('no reminder once the receipt is sent, or when staff keep the slot', async ({ page }) => {
   const kept = await book()

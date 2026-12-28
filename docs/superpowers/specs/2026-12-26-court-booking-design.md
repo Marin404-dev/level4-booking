@@ -8,7 +8,7 @@ Customers see open court hours for today and the coming days and book them on th
 
 The point is fairness: nobody is double-booked, and no club takes the courts for open play.
 
-The screens are drawn, and can be tried, in [Level 4 Pickleball booking redesign](https://claude.ai/artifact/WwiUPeAeJFBuyHKL9SinvL), with made-up customer names. Their source is in `docs/reference/redesign/`, for exact colors, sizes and wording. Where this document and a screen differ, this document wins. The pictures in `docs/reference/screens/` show the old look. Don’t build from them.
+The screens are drawn, and can be tried, in [Level 4 Pickleball booking redesign](https://claude.ai/artifact/WwiUPeAeJFBuyHKL9SinvL), with made-up customer names. Their source is in `docs/reference/redesign/`, for exact colors, sizes and wording. Where this document and a screen differ, this document wins. Spacing on short windows, and where a few pieces moved to so that pages need less scrolling, are in `2026-12-27-less-scrolling-design.md`. The pictures in `docs/reference/screens/` show the old look. Don’t build from them.
 
 **In version 1**
 
@@ -66,7 +66,7 @@ No login. The link opens straight on today, with no landing page before it.
 - **Keeping a pick:** on a wide screen, changing the day or length keeps the picked time if it’s still free.
 - **Fresh data:** availability loads on every visit and again when the customer returns to the tab. It is never cached.
 - **Return to my booking:** the phone or computer remembers its latest booking, and shows it at the top of the page until the day of play has passed. Opening a booking’s link on another phone or computer makes that one remember it too, unless it already has a booking of its own that is still on. A booking that ran out, was cancelled or has passed isn’t picked up this way.
-- **Find us:** the address, a map link and a contact number that can be tapped to call. At the top on wide screens, below the times on phones. Anything not filled in yet is hidden.
+- **Find us:** the address, a map link and a contact number that can be tapped to call. Below the rates on the first page, and on a booking’s page at the top on wide screens and at the bottom on phones. Phones have it on one line, where Call dials the number. Anything not filled in yet is hidden.
 
 ## Booking online
 
@@ -102,7 +102,7 @@ The owner’s poster has 18 rules. Customers see the three that cost them money 
 
 - **Before paying:** no refunds, 24 hours’ notice to move a booking, and what happens after 15 minutes late. Each has a small drawing. They sit above the GCash number while the slot is held and unpaid, and in no other state.
 - **All house rules:** opens every rule over the page, so nothing filled in is lost. It is a sheet from the bottom on phones and a window in the middle on wide screens. The eight rules people meet most have drawings.
-- **On the first page:** a House rules link at the bottom opens the same list, so people can read it before they book.
+- **On the first page:** a House rules link beside the rates opens the same list, so people can read it before they book.
 - **Wording:** shorter than the poster, and rules that overlap are combined, such as 7 and 8. Opening hours and the most hours come from Settings, so they never disagree with the app. The rest is in `lib/house-rules.ts`.
 - **Not enforced by the app:** staff apply the 24 hours and the 15 minutes by hand. To give a late customer’s court away, they cancel the booking. No-show would keep the slot taken.
 - **Other looks considered:** the rules on a drawn court, as big numbers, as plain text, on a green sheet with the big 4, and along a ball’s bounce. Marvin picked the drawings on Dec 27.

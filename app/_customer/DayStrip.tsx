@@ -29,7 +29,7 @@ export function DayStrip({ days, shown, hours, onPick }: {
           aria-label={formatDayLong(day) + (i ? '' : ', today') + (open ? '' : `, nothing open for ${hoursText(hours)}`)}
           onClick={() => onPick(day)}
           className={cn(
-            'press flex h-[70px] flex-[0_0_54px] flex-col items-center justify-center gap-[3px] rounded-2xl lg:h-[76px] lg:flex-[1_0_56px]',
+            'press flex h-[70px] flex-[0_0_54px] flex-col items-center justify-center gap-[3px] rounded-2xl lg:h-[76px] short:h-[66px] lg:flex-[1_0_56px]',
             day === shown ? 'bg-ball' : open ? 'bg-white' : 'text-muted',
           )}
         >
