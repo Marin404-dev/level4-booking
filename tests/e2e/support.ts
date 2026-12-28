@@ -112,6 +112,20 @@ export async function expectNoSideways(page: Page) {
 /** Everything on the page shows without scrolling down. */
 export const expectFits = (page: Page) =>
   expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBe(0)
+/** What is really on the screen there, each pixel drawn `scale` times as wide and high. */
+export async function pixels(page: Page, clip: { x: number; y: number; width: number; height: number }, scale = 1) {
+  const png = (await page.screenshot({ clip })).toString('base64')
+  return page.evaluate(async ({ png, scale }) => {
+    const image = new Image()
+    image.src = `data:image/png;base64,${png}`
+    await image.decode()
+    const canvas = Object.assign(document.createElement('canvas'), { width: image.width * scale, height: image.height * scale })
+    const ink = canvas.getContext('2d')!
+    ink.imageSmoothingEnabled = false
+    ink.drawImage(image, 0, 0, canvas.width, canvas.height)
+    return { width: canvas.width, height: canvas.height, data: [...ink.getImageData(0, 0, canvas.width, canvas.height).data] }
+  }, { png, scale })
+}
 /** What a phone's camera would read from a QR code. */
 export async function readQr(code: Locator) {
   const pixels = await code.locator('svg').evaluate(async (svg) => {

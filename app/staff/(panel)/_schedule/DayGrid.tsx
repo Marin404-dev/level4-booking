@@ -71,7 +71,7 @@ export function DayGrid({ day, rows, courts, settings, selected }: {
             aria-current={b.id === selected || undefined}
             aria-label={`${name}, ${b.court_name}, ${formatRange(b.start_hour, b.end_hour)}, ${note}`}
             className={cn(
-              'press flex min-w-0 overflow-hidden rounded-xl px-3 aria-[current=true]:ring-3 aria-[current=true]:ring-link aria-[current=true]:ring-offset-3 aria-[current=true]:ring-offset-page',
+              'press flex min-w-0 overflow-hidden rounded-xl px-3 aria-[current=true]:ring-3 aria-[current=true]:ring-link aria-[current=true]:ring-offset-3 short:aria-[current=true]:ring-offset-1 aria-[current=true]:ring-offset-page',
               length === 1 ? 'flex-wrap content-center items-center justify-between gap-x-2 py-1' : 'flex-col gap-px py-[9px]',
               closed ? CLOSED : LOOKS[label.kind],
             )}

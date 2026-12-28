@@ -1,7 +1,8 @@
 import type { Locator, Page } from '@playwright/test'
+import jsQR from 'jsqr'
 import { mockDays } from '../db/fixtures'
 import { book, day, server } from '../db/support'
-import { expect, expectFits, expectNoSideways, isPhone, q, readQr, test } from './support'
+import { expect, expectFits, expectNoSideways, isPhone, pixels, q, test } from './support'
 
 // What is left of the screen under the browser's own bars, from a small laptop and a normal phone up.
 const SIZES = (page: Page) =>
@@ -113,6 +114,26 @@ test.describe('Book', () => {
   })
 })
 
+for (const contact of ['0917 555 0100 / 0918 555 0101', 'FB: Level 4 Pickleball', '0917 555 0100 (Globe)']) {
+  test(`a contact that isn’t only a number is written out: ${contact}`, async ({ page }) => {
+    await fillPlace()
+    await q('update settings set contact_number = $1', [contact])
+    await page.goto(`/?day=${day(1)}`)
+    await expect(findUs(page).getByText(contact)).toBeVisible()
+    const call = findUs(page).getByRole('link', { name: 'Call' })
+    if (contact.endsWith('(Globe)')) await expect(call).toHaveAttribute('href', 'tel:09175550100')
+    else await expect(call).toHaveCount(0)
+    await expectNoSideways(page)
+  })
+}
+
+test('a tablet or half a laptop screen shows the number, not only Call', async ({ page }) => {
+  await fillPlace()
+  await page.setViewportSize({ width: 768, height: 900 })
+  await page.goto(`/?day=${day(1)}`)
+  await expect(findUs(page).getByText('0917 555 0100')).toBeVisible()
+})
+
 test.describe('Booking pages', () => {
   test.beforeEach(fillPlace)
   const title = (page: Page) => page.getByRole('heading', { level: 1 })
@@ -172,7 +193,9 @@ test.describe('Booking pages', () => {
     expect(code.y).toBeGreaterThanOrEqual(booking.y + booking.height)
     expect(cancel.y).toBeGreaterThan(code.y)
     expect(cancel.y + cancel.height).toBeLessThan(code.y + code.height)
-    expect(await readQr(qr)).toBe(page.url())
+    // From the screen itself, at the smaller size, with a little of what is around it.
+    const seen = await pixels(page, { x: code.x - 8, y: code.y - 8, width: code.width + 16, height: code.height + 16 }, 3)
+    expect(jsQR(new Uint8ClampedArray(seen.data), seen.width, seen.height)?.data).toBe(page.url())
   })
 
   test('each link and button is there once', async ({ page }) => {
@@ -203,6 +226,19 @@ test.describe('Schedule', () => {
     const booking = page.getByRole('link', { name: `${name}, Court 1` })
     await expect(booking).toBeVisible()
     expect(await booking.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0)
+  })
+
+  test('the ring around the open booking isn’t covered by the next one', async ({ staffPage: page }) => {
+    await mockDays()
+    await page.setViewportSize({ width: 1366, height: 641 })
+    await page.goto('/staff?day=2026-12-26')
+    const booking = page.getByRole('link', { name: 'Marco Santos, Court 1' }) // Liza Cruz is right after.
+    await booking.click()
+    await expect(booking).toHaveAttribute('aria-current', 'true')
+    const { x, y, width, height } = await box(booking)
+    const below = await pixels(page, { x: x + width / 2, y: y + height, width: 1, height: 8 })
+    const isRing = (i: number) => below.data[i] === 0x43 && below.data[i + 1] === 0x70 && below.data[i + 2] === 0x0a
+    expect([...Array(below.height).keys()].filter((row) => isRing(row * 4))).toHaveLength(3)
   })
 
   test('long opening hours keep readable rows', async ({ staffPage: page }) => {

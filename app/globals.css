@@ -27,7 +27,7 @@
 }
 
 /* A laptop window that isn't tall. It comes after `lg:`, so it wins. */
-@custom-variant short { @media (min-width: 1024px) and (max-height: 899px) { @slot; } }
+@custom-variant short { @media (min-width: 64rem) and (max-height: 899px) { @slot; } }
 
 @layer base {
   html { background: var(--color-page); color: var(--color-ink); }

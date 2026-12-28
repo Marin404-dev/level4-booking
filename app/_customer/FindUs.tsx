@@ -1,15 +1,17 @@
 import { cn } from '@/components/ui'
 import type { PublicInfo } from '@/lib/db/customer'
+import { phoneIn } from '@/lib/mobile'
 
 const link = 'flex min-h-11 flex-none items-center px-1 font-semibold text-link underline-offset-3 hover:underline'
 
 /**
  * Address, map and phone number on one line. Whatever staff haven't filled in is left out.
- * Phones have less room: an address the map can show is cut short, and Call stands for the number.
+ * Phones have less room: an address the map can show is cut short, and Call stands for a contact that is only a number.
  */
 export function FindUs({ place, className }: { place: Pick<PublicInfo, 'address' | 'map_url' | 'contact_number'>; className?: string }) {
   const { address, map_url, contact_number } = place
-  const phone = contact_number.replace(/[^\d+]/g, '')
+  const phone = phoneIn(contact_number)
+  const onlyNumber = phone && /^[\d\s()+.-]+$/.test(contact_number)
   const hasPlace = !!(address || map_url)
   if (!hasPlace && !contact_number) return null
   return (
@@ -21,8 +23,8 @@ export function FindUs({ place, className }: { place: Pick<PublicInfo, 'address'
         </div>
       )}
       {contact_number && (
-        <div className={cn('flex min-h-11 min-w-0 items-center gap-1', phone && 'max-lg:flex-none')}>
-          <span className={cn('min-w-0 wrap-anywhere', phone && hasPlace && 'max-lg:hidden')}>{contact_number}</span>
+        <div className={cn('flex min-h-11 min-w-0 items-center gap-1', onlyNumber && 'max-lg:flex-none')}>
+          <span className={cn('min-w-0 wrap-anywhere', onlyNumber && hasPlace && 'max-sm:hidden')}>{contact_number}</span>
           {phone && <a href={`tel:${phone}`} aria-label={`Call ${contact_number}`} className={cn(link, '-mr-1')}>Call</a>}
         </div>
       )}
