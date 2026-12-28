@@ -175,3 +175,20 @@ test('a customer who has to tap a box first is told, and isn’t interrupted', a
   await page.clock.runFor(500)
   await expect(page).toHaveURL(/\/b\//)
 })
+
+test('another day or length tapped while the slot is being held changes nothing on the page', async ({ page }) => {
+  test.skip(isPhone(page), 'the sheet covers them on a phone')
+  await page.addInitScript(() => Object.assign(window, { askPerson: true })) // Keeps it holding.
+  await open(page)
+  await time(page, '9 AM').click()
+  await fill(page)
+  await hold(page).click()
+  await expect(panel(page).getByRole('button', { name: 'Holding your slot…' })).toBeVisible()
+  await page.getByRole('group', { name: 'Day' }).getByRole('button', { name: new RegExp(`^${formatDayLong(day(2))}`) }).click()
+  await page.getByRole('button', { name: '2 hours' }).click()
+  await page.waitForTimeout(1_500) // Time enough for a change to show.
+  await expect(panel(page).getByRole('button', { name: 'Holding your slot…' })).toBeVisible()
+  await expect(panel(page).getByText(formatDayLong(day(1)))).toBeVisible()
+  await expect(panel(page).getByRole('heading', { name: '9 AM to 10 AM' })).toBeVisible()
+  await expect(page.locator('[data-look=picked]')).toHaveCount(1)
+})
