@@ -108,4 +108,7 @@ export async function expectNoSideways(page: Page) {
   const extra = () => [document.documentElement, ...document.querySelectorAll('dialog[open], [role=dialog]')].map((e) => e.scrollWidth - e.clientWidth)
   expect(Math.max(...(await page.evaluate(extra)))).toBe(0)
 }
+/** Everything on the page shows without scrolling down. */
+export const expectFits = (page: Page) =>
+  expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBe(0)
 export { expect, q }

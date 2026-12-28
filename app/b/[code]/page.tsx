@@ -67,7 +67,7 @@ export default async function PrivateBookingPage({ params }: PageProps<'/b/[code
         <Link href="/" className="flex flex-none items-center gap-3 text-lg font-semibold">
           <Image src="/logo.webp" alt="" width={48} height={48} className="rounded-xl" />{info.venue_name}
         </Link>
-        <FindUs place={info} bar />
+        <FindUs place={info} className="lg:justify-end" />
       </div>
       <header className="flex flex-col items-start gap-1 lg:gap-1.5">
         <Link href="/" className="-ml-1 flex min-h-11 items-center gap-1.5 pr-2 pl-1 text-link underline-offset-3 hover:underline"><Chevron to="left" />All times</Link>

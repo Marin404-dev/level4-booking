@@ -82,7 +82,7 @@ export function SidePanel({ open, label, onClose, idle, children }: {
         aria-label={label}
         onKeyDown={onKeyDown}
         className={cn(
-          'no-bar outline-none [--group:white] lg:rounded-[26px] lg:bg-white lg:p-6 lg:[--group:var(--color-page)]',
+          'no-bar outline-none [--group:white] lg:rounded-[26px] lg:bg-white lg:p-6 short:p-5 lg:[--group:var(--color-page)]',
           'max-lg:absolute max-lg:inset-x-0 max-lg:bottom-0 max-lg:mx-auto max-lg:max-h-[calc(100dvh-28px)] max-lg:max-w-[560px]',
           'max-lg:animate-rise max-lg:overflow-y-auto max-lg:rounded-t-[28px] max-lg:bg-page max-lg:px-5 max-lg:pt-[22px] max-lg:pb-[max(26px,env(safe-area-inset-bottom))]',
         )}

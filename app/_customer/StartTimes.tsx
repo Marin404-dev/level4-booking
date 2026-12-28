@@ -15,7 +15,7 @@ export function StartTimes({ times, hours, rates, picked, onPick }: {
 }) {
   if (!times.length) return null
   return (
-    <div role="group" aria-label="Start time" className="grid grid-cols-3 gap-2.5 lg:grid-cols-4 lg:gap-3">
+    <div role="group" aria-label="Start time" className="grid grid-cols-3 gap-2 lg:grid-cols-4 lg:gap-3">
       {times.map((time) => {
         const { hour, note } = time
         const open = note === 'open'
@@ -29,7 +29,7 @@ export function StartTimes({ times, hours, rates, picked, onPick }: {
             onClick={() => onPick?.(time)}
             aria-label={[formatHour(hour), open && hoursText(hours), text].filter(Boolean).join(', ')}
             className={cn(
-              'press flex h-16 min-w-0 flex-col items-center justify-center gap-px rounded-2xl lg:h-21 lg:gap-0.5 lg:rounded-[18px]',
+              'press flex h-14 min-w-0 flex-col items-center justify-center gap-px rounded-2xl lg:h-21 lg:gap-0.5 lg:rounded-[18px] short:h-[70px]',
               !open ? 'text-muted' : hour === picked ? 'bg-ball font-semibold' : 'bg-white font-semibold',
             )}
           >

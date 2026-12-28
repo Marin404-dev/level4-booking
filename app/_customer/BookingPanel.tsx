@@ -111,7 +111,7 @@ export function BookingPanel({ day, hours, pick, free, info, customer, onCustome
   }
 
   return (
-    <form className="flex flex-col gap-[18px]" onSubmit={(e) => { e.preventDefault(); if (ready) hold() }}>
+    <form className="flex flex-col gap-[18px] short:gap-3" onSubmit={(e) => { e.preventDefault(); if (ready) hold() }}>
       <div aria-live="polite">
         <PanelHead title={formatRange(pick.start, end)}><span>{formatDayLong(day)}</span></PanelHead>
       </div>
