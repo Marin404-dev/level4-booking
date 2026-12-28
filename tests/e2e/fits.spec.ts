@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
+import { mockDays } from '../db/fixtures'
 import { book, day, server } from '../db/support'
 import { expect, expectFits, expectNoSideways, isPhone, q, readQr, test } from './support'
 
@@ -165,5 +166,42 @@ test.describe('Booking pages', () => {
     await held(page)
     for (const name of ['All times', 'Map', 'Call 0917 555 0100']) await expect(page.getByRole('link', { name }), name).toHaveCount(1)
     for (const name of ['All house rules', 'Cancel booking']) await expect(page.getByRole('button', { name }), name).toHaveCount(1)
+  })
+})
+
+test.describe('Schedule', () => {
+  test.beforeEach(({ page }) => test.skip(isPhone(page), 'a day is longer than a phone'))
+
+  test('the schedule fits, on laptops', async ({ staffPage: page }) => {
+    await mockDays()
+    for (const [path, shows] of [['/staff?day=2026-12-26', 'Ana Reyes, Court 1'], [`/staff?day=${day(20)}`, 'Add booking, Court 1, 9 AM']]) {
+      await page.goto(path)
+      await expect(page.getByRole('link', { name: shows })).toBeVisible()
+      await fitsEverywhere(page)
+    }
+  })
+
+  test('a one-hour booking keeps its note on a short window', async ({ staffPage: page }) => {
+    const name = 'Maria Clara de los Santos-Villanueva'
+    await q(`insert into bookings (court_id, play_date, start_hour, end_hour, customer_name, mobile, status, amount_due)
+             values (1, $1, 9, 10, $2, '09175550101', 'confirmed', 400)`, [day(1), name])
+    await page.setViewportSize({ width: 1366, height: 641 })
+    await page.goto(`/staff?day=${day(1)}`)
+    const booking = page.getByRole('link', { name: `${name}, Court 1` })
+    await expect(booking).toBeVisible()
+    expect(await booking.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0)
+  })
+
+  test('long opening hours keep readable rows', async ({ staffPage: page }) => {
+    await q('update settings set open_hour = 6, close_hour = 23')
+    await page.setViewportSize({ width: 1366, height: 641 })
+    await page.goto(`/staff?day=${day(1)}`)
+    const free = page.getByRole('link', { name: /^Add booking, Court 1/ })
+    await expect(free).toHaveCount(17)
+    const rows = await free.evaluateAll((all) => all.map((e) => e.getBoundingClientRect()).map((r) => ({ top: r.top, bottom: r.bottom })))
+    rows.forEach((row, i) => {
+      expect(row.bottom - row.top).toBeGreaterThanOrEqual(32)
+      if (i) expect(row.top).toBeGreaterThan(rows[i - 1].bottom)
+    })
   })
 })

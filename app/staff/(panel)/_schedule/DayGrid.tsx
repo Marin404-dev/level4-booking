@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import type { CSSProperties } from 'react'
 import { cn } from '@/components/ui'
 import type { BookingRow, Court, Settings } from '@/lib/db/staff-types'
 import { gridHours, isActive, paymentLabel, type PaymentLabel } from '@/lib/schedule'
@@ -29,11 +30,13 @@ export function DayGrid({ day, rows, courts, settings, selected }: {
 
   return (
     <div
-      className="grid gap-x-2 gap-y-1.5 [--row:50px] lg:[--row:44px]"
+      // On a short window the hours share its height. 220px is everything above and below them, so it changes when that does.
+      className="grid gap-x-2 gap-y-1.5 [--row:50px] lg:[--row:44px] short:gap-y-1 short:[--row:clamp(32px,calc((100dvh-220px)/var(--hours)-4px),44px)]"
       style={{
+        '--hours': hours.length,
         gridTemplateColumns: `52px repeat(${courts.length}, minmax(0, 1fr))`,
         gridTemplateRows: `30px repeat(${hours.length}, minmax(var(--row), auto))`,
-      }}
+      } as CSSProperties}
     >
       {courts.map((c, i) => (
         <span key={c.id} className="truncate font-semibold" style={{ gridColumn: i + 2, gridRow: 1 }}>{c.name}</span>

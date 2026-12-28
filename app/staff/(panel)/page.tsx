@@ -54,11 +54,11 @@ export default async function SchedulePage({ searchParams }: PageProps<'/staff'>
   const totals = dayTotals(rows, settings.open_hour, settings.close_hour, courts.filter((c) => c.is_active).length)
 
   return (
-    <div className="flex flex-col gap-[18px] lg:gap-6">
+    <div className="flex flex-col gap-[18px] lg:gap-6 short:gap-4">
       <RefreshOnReturn everySeconds={60} />
       <DayHeader day={day} today={today} />
       <div className="lg:flex lg:items-start lg:gap-8">
-        <section aria-label="Day" className="flex min-w-0 flex-1 flex-col gap-[18px]">
+        <section aria-label="Day" className="flex min-w-0 flex-1 flex-col gap-[18px] short:gap-3">
           <div className="grid grid-cols-3 gap-2 lg:flex lg:gap-11">
             <Figure value={`${totals.booked} of ${totals.available}`} label="hours booked" size={22} />
             <Figure value={peso(totals.collected)} label="collected" size={22} />
