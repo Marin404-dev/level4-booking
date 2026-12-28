@@ -8,8 +8,9 @@ import { expect, expectFits, expectNoSideways, isPhone, pixels, q, test } from '
 // What is left of the screen under the browser's own bars, from a small laptop and a normal phone up.
 const SIZES = (page: Page) =>
   isPhone(page) ? [[390, 664], [412, 732]] : [[1366, 641], [1536, 730], [1680, 895], [1440, 905], [1920, 945]]
+// As long as the court's real address.
 const fillPlace = () =>
-  q(`update settings set address = '123 Sample Street, Sample City', map_url = 'https://maps.example.com/x', contact_number = '0917 555 0100'`)
+  q(`update settings set address = 'Sample Medical Center Parking Level 4, Sample City, Philippines, 2600', map_url = 'https://maps.example.com/x', contact_number = '0917 555 0100'`)
 async function fitsEverywhere(page: Page) {
   for (const [width, height] of SIZES(page)) {
     await page.setViewportSize({ width, height })
@@ -63,8 +64,9 @@ test.describe('Book', () => {
       await page.setViewportSize({ width, height: 700 })
       await test.step(`${width}px`, async () => {
         await expectNoSideways(page)
-        const [title, card] = [await box(page.getByRole('heading', { level: 1 })), await box(mine)]
-        expect(card.y >= title.y + title.height || card.x >= title.x + title.width).toBe(true)
+        const [title, card, place] = [await box(page.getByRole('heading', { level: 1 })), await box(mine), await box(findUs(page))]
+        for (const [first, second] of [[title, card], [title, place], [place, card]])
+          expect(second.y >= first.y + first.height - 11 || second.x >= first.x + first.width).toBe(true) // 11: Map and Call have more room to tap than shows.
       })
     }
   })
@@ -82,13 +84,35 @@ test.describe('Book', () => {
     await look()
   })
 
-  test('the rates, house rules and address come in that order', async ({ page }) => {
+  test('the address is at the top: right on laptops, under the logo on phones', async ({ page }) => {
     await page.goto(`/?day=${day(1)}`)
-    const [rates, rules, place] = [await box(page.getByText(/^₱400 an hour/)), await box(page.getByRole('button', { name: 'House rules' })), await box(findUs(page))]
+    const [title, place, days] = [await box(page.getByRole('heading', { level: 1 })), await box(findUs(page)), await box(page.getByRole('group', { name: 'Day' }))]
+    expect(place.y + place.height).toBeLessThanOrEqual(days.y)
+    if (isPhone(page)) {
+      expect(place.y).toBeGreaterThanOrEqual(title.y + title.height)
+      expect(place.x).toBeLessThan(title.x)
+    } else {
+      expect(place.y).toBeLessThan(title.y)
+      const map = await box(findUs(page).getByRole('link', { name: 'Map' }))
+      const lastDay = await box(page.getByRole('group', { name: 'Day' }).getByRole('button').last())
+      expect(Math.abs(map.x + map.width - (lastDay.x + lastDay.width))).toBeLessThanOrEqual(1)
+      const lines = await findUs(page).getByText(/^Sample Medical/).evaluate((e) => {
+        const range = document.createRange()
+        const at = e.textContent!.indexOf('Level')
+        range.setStart(e.firstChild!, at)
+        range.setEnd(e.firstChild!, at + 'Level 4,'.length)
+        return new Set([...range.getClientRects()].map((r) => r.y)).size
+      })
+      expect(lines, 'Level 4 stays together').toBe(1)
+    }
+  })
+
+  test('the house rules are beside the rates', async ({ page }) => {
+    await page.goto(`/?day=${day(1)}`)
+    const [rates, rules] = [await box(page.getByText(/^₱400 an hour/)), await box(page.getByRole('button', { name: 'House rules' }))]
     expect(rules.y).toBeLessThan(rates.y + rates.height)
     expect(rules.y + rules.height).toBeGreaterThan(rates.y)
     expect(rules.x).toBeGreaterThan(rates.x)
-    expect(place.y).toBeGreaterThanOrEqual(rates.y + rates.height)
   })
 
   test('a phone shows the address, map and call on one line', async ({ page }) => {

@@ -10,7 +10,6 @@ import { formatDayLong } from '@/lib/time'
 import { BookingPanel, type Customer } from './BookingPanel'
 import { DayOverview } from './DayOverview'
 import { DayStrip } from './DayStrip'
-import { FindUs } from './FindUs'
 import { HouseRules } from './HouseRules'
 import { hoursText, LengthPicker } from './LengthPicker'
 import { StartTimes } from './StartTimes'
@@ -52,37 +51,34 @@ export function OpenHours({ info, taken, today, hourNow }: { info: PublicInfo; t
     <div className="flex flex-col gap-4 lg:gap-[26px] short:gap-4">
       <DayStrip days={days.map((d) => ({ day: d.day, open: hasOpenTime(d, hours) }))} shown={shown.day} hours={hours} onPick={(day) => show({ day })} />
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-8">
-        <div className="flex min-w-0 flex-1 flex-col gap-3 lg:gap-[18px] short:gap-3.5">
-          <section aria-label="Open hours" className="flex flex-col gap-3 lg:gap-[18px] short:gap-3.5">
-            <div className="flex flex-col-reverse gap-3.5 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
-              <div aria-live="polite" className="flex flex-col gap-px">
-                <h2 className="text-xl leading-[26px] font-semibold tracking-tight lg:text-2xl lg:leading-[30px]">{formatDayLong(shown.day)}</h2>
-                <p className="text-[15px] text-muted lg:text-base">
-                  {some
-                    ? canBook ? `Pick a start time for ${hoursText(hours)}.` : `Start times for ${hoursText(hours)}, with the total.`
-                    : hours === 1 ? 'No open hours left this day.' : `No ${hoursText(hours)} in a row left this day.`}
-                </p>
-              </div>
-              <LengthPicker longest={longest} hours={hours} onPick={(n) => show({ hours: n })} />
+        <section aria-label="Open hours" className="flex min-w-0 flex-1 flex-col gap-3 lg:gap-[18px] short:gap-3.5">
+          <div className="flex flex-col-reverse gap-3.5 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
+            <div aria-live="polite" className="flex flex-col gap-px">
+              <h2 className="text-xl leading-[26px] font-semibold tracking-tight lg:text-2xl lg:leading-[30px]">{formatDayLong(shown.day)}</h2>
+              <p className="text-[15px] text-muted lg:text-base">
+                {some
+                  ? canBook ? `Pick a start time for ${hoursText(hours)}.` : `Start times for ${hoursText(hours)}, with the total.`
+                  : hours === 1 ? 'No open hours left this day.' : `No ${hoursText(hours)} in a row left this day.`}
+              </p>
             </div>
-            {gone && <Alert title={gone} />}
-            <DayOverview day={shown} courts={info.courts} picked={pick && { ...pick, hours }} />
-            <StartTimes
-              times={startTimes(shown, hours)}
-              hours={hours}
-              rates={info}
-              picked={pick?.start}
-              onPick={canBook ? ({ hour, courts }) => choose({ start: hour, court: pick && courts.includes(pick.court) ? pick.court : courts[0] }) : undefined}
-            />
-            {next && <Button look="soft" className="lg:self-start lg:px-[22px]" onClick={() => show({ day: next })}>See {formatDayLong(next)}</Button>}
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-sm text-muted lg:text-[15px]">{ratesLine(info)}</p>
-              {/* As tall as the text beside it, with more room to tap. */}
-              <HouseRules settings={info} label="House rules" className="-my-3 -mr-1 flex-none" />
-            </div>
-          </section>
-          <FindUs place={info} />
-        </div>
+            <LengthPicker longest={longest} hours={hours} onPick={(n) => show({ hours: n })} />
+          </div>
+          {gone && <Alert title={gone} />}
+          <DayOverview day={shown} courts={info.courts} picked={pick && { ...pick, hours }} />
+          <StartTimes
+            times={startTimes(shown, hours)}
+            hours={hours}
+            rates={info}
+            picked={pick?.start}
+            onPick={canBook ? ({ hour, courts }) => choose({ start: hour, court: pick && courts.includes(pick.court) ? pick.court : courts[0] }) : undefined}
+          />
+          {next && <Button look="soft" className="lg:self-start lg:px-[22px]" onClick={() => show({ day: next })}>See {formatDayLong(next)}</Button>}
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm text-muted lg:text-[15px]">{ratesLine(info)}</p>
+            {/* As tall as the text beside it, with more room to tap. */}
+            <HouseRules settings={info} label="House rules" className="-my-3 -mr-1 flex-none" />
+          </div>
+        </section>
         {canBook ? (
           <SidePanel open={!!pick} label="Your booking" onClose={() => choose(null)} idle={<Waiting title="Pick a start time">Your booking shows here, with the court and the total.</Waiting>}>
             {pick && (

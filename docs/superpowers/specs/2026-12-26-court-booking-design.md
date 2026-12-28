@@ -67,7 +67,7 @@ No login. The link opens straight on today, with no landing page before it.
 - **Keeping a pick:** on a wide screen, changing the day or length keeps the picked time if it’s still free.
 - **Fresh data:** availability loads on every visit and again when the customer returns to the tab. It is never cached.
 - **Return to my booking:** the phone or computer remembers its latest booking, and shows it at the top of the page until the day of play has passed. Opening a booking’s link on another phone or computer makes that one remember it too, unless it already has a booking of its own that is still on. A booking that ran out, was cancelled or has passed isn’t picked up this way.
-- **Find us:** the address, a map link and a contact number that can be tapped to call. Below the rates on the first page, and on a booking’s page at the top on wide screens and at the bottom on phones. Phones have it on one line, where Call dials the number. Anything not filled in yet is hidden.
+- **Find us:** the address, a map link and a contact number that can be tapped to call. On the first page at the top right on wide screens, left of the customer’s own booking if there is one, and under the logo on phones. On a booking’s page at the top on wide screens and at the bottom on phones. Phones have it on one line, where Call dials the number. Anything not filled in yet is hidden.
 
 ## Booking online
 
@@ -390,7 +390,8 @@ Staff go first. The app can’t see bookings still being written in the sheet, s
 - [ ] What if someone pays after their hold ran out and the slot is gone? The app says staff will rebook or refund them.
 - [ ] Does “payment must be done online” for walk-ins mean no cash at all? If so, turn off Cash in Settings.
 - [ ] Which GCash name and number should customers pay to? To follow. Online booking stays off until they are filled in.
-- [ ] What address, map link and contact number should customers see? To follow.
+- [x] What address and map link should customers see? Baguio Medical Center Parking Level 4, Baguio City, Philippines, 2600, with https://maps.app.goo.gl/zVb4HYc9TzdZNE5P7.
+- [ ] What contact number should customers see? To follow.
 - [ ] Do customers pay the full amount when booking, as assumed here, or a deposit?
 - [ ] Is 2 hours the right time to pay before the slot opens again?
 - [ ] Is 14 days ahead the right range for customers?

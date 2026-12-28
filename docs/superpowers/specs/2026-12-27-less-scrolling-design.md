@@ -26,7 +26,7 @@ These keep scrolling, because they are long by nature or grow with the data: Set
 
 **Book, laptop**
 - The venue name and "Book a court" sit beside the logo, as on phones.
-- The address and phone number move under the rates line, as on phones.
+- The address and phone number move under the rates line, as on phones. (Dec 28: moved again, to the top right on laptops and under the logo on phones.)
 - A returning customer's booking card takes the right side of the header, 60 px tall.
 
 **Book, both sizes**

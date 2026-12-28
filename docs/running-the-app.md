@@ -149,7 +149,7 @@ Do this when nobody is adding bookings, such as after closing.
 
 Do this after staff have used the app for a while and the sheet is view-only.
 
-1. **Owner:** in the app's Settings, fill in the GCash name and number, the address, the map link and the contact number. Leave online booking off for now.
+1. **Owner:** in the app's Settings, fill in the GCash name and number, the address (`Baguio Medical Center Parking Level 4, Baguio City, Philippines, 2600`), the map link (`https://maps.app.goo.gl/zVb4HYc9TzdZNE5P7`) and the contact number. Leave online booking off for now.
 2. **Owner:** in [Cloudflare](https://dash.cloudflare.com/?to=/:account/turnstile), open Turnstile and add a widget for the app's address. Choose the Managed mode. It gives two keys.
 3. **Owner:** in Vercel, add both keys for **Production only**, then deploy again. The first one is built into the pages, so it only works after a new deployment.
 
