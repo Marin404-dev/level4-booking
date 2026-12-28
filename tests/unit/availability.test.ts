@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest'
-import { daysFrom, freeCourts, keepPick, nextDayWith, startTimes, type Day } from '@/lib/availability'
+import { dayBlocks, daysFrom, freeCourts, keepPick, nextDayWith, startTimes, takenText, type Day } from '@/lib/availability'
 
 const hoursOf = (court_id: number, play_date: string, start: number, end: number) =>
   Array.from({ length: end - start }, (_, i) => ({ court_id, play_date, hour: start + i }))
-const base = { firstHour: 9, close: 21, courts: [1, 2] }
+const base = { open: 9, firstHour: 9, close: 21, courts: [1, 2] }
 const today: Day = {
   ...base, day: '2026-12-26', firstHour: 12,
   taken: [...hoursOf(1, '2026-12-26', 13, 14), ...hoursOf(1, '2026-12-26', 14, 21), ...hoursOf(2, '2026-12-26', 11, 14)],
@@ -53,4 +53,27 @@ test('a picked time is kept while a court is free, on the same court if possible
   expect(keepPick({ start: 13, court: 1 }, today, 1)).toBeNull()
   expect(keepPick({ start: 19, court: 2 }, empty, 3)).toBeNull() // would run past closing
   expect(keepPick(null, empty, 1)).toBeNull()
+})
+
+describe('the day at a glance', () => {
+  const looks = (...[d, court, picked]: Parameters<typeof dayBlocks>) => dayBlocks(d, court, picked).map((b) => `${b.hour} ${b.look}`)
+  test('one block per opening hour, and hours that have begun are neither open nor taken', () =>
+    expect(looks(today, 2)).toEqual([
+      '9 past', '10 past', '11 past', '12 taken', '13 taken', '14 open', '15 open', '16 open', '17 open', '18 open', '19 open', '20 open',
+    ]))
+  test('the picked hours, on the picked court only', () => {
+    const picked = { start: 14, hours: 2, court: 2 }
+    expect(looks(today, 2, picked).filter((b) => b.endsWith('picked'))).toEqual(['14 picked', '15 picked'])
+    expect(looks(today, 1, picked).filter((b) => b.endsWith('picked'))).toEqual([])
+    expect(looks(today, 2, null).filter((b) => b.endsWith('picked'))).toEqual([])
+  })
+  test('a customer’s own slot stays picked when it turns up as taken', () =>
+    expect(looks(today, 1, { start: 13, hours: 1, court: 1 })[4]).toBe('13 picked'))
+  test('in words, without the hours that have begun', () => {
+    expect(takenText(today, 1)).toBe('taken 1 PM to 9 PM')
+    expect(takenText(today, 2)).toBe('taken 12 PM to 2 PM')
+    expect(takenText(empty, 1)).toBe('nothing taken')
+    const split = [...hoursOf(1, empty.day, 17, 20), ...hoursOf(1, empty.day, 9, 11), ...hoursOf(1, empty.day, 14, 15)]
+    expect(takenText({ ...empty, taken: split }, 1)).toBe('taken 9 AM to 11 AM, 2 PM to 3 PM and 5 PM to 8 PM')
+  })
 })
