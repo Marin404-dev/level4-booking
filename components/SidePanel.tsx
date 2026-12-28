@@ -1,15 +1,23 @@
 'use client'
 import { useRouter } from 'next/navigation'
-import { createContext, useContext, useEffect, useRef, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useSyncExternalStore, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { CloseButton, cn } from './ui'
 
-const WIDE = '(min-width: 1024px)'
+const WIDE = '(min-width: 64rem)' // The same as `lg:`.
 const subscribe = (onChange: () => void) => {
   const query = matchMedia(WIDE)
   query.addEventListener('change', onChange)
   return () => query.removeEventListener('change', onChange)
 }
 export const useIsWide = () => useSyncExternalStore(subscribe, () => matchMedia(WIDE).matches, () => true)
+
+/**
+ * Closes a dialog when the page changes between its phone and its wide layout, as when a tablet is turned.
+ * Its button may be gone in the other one, and an open dialog that can't be seen would block the whole page.
+ */
+export function useCloseWhenTurned(dialog: RefObject<HTMLDialogElement | null>) {
+  useEffect(() => subscribe(() => dialog.current?.close()), [dialog])
+}
 
 const Close = createContext<() => void>(() => {})
 /** Closes the panel this is in. */

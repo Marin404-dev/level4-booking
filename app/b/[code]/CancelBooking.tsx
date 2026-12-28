@@ -1,10 +1,12 @@
 'use client'
 import { useRef, useState, useTransition } from 'react'
+import { useCloseWhenTurned } from '@/components/SidePanel'
 import { Button } from '@/components/ui'
 import { cancelMyBooking } from './actions'
 
 export function CancelBooking({ code }: { code: string }) {
   const ask = useRef<HTMLDialogElement>(null)
+  useCloseWhenTurned(ask)
   const [pending, start] = useTransition()
   const [problem, setProblem] = useState('')
   const cancel = () =>

@@ -1,5 +1,6 @@
 'use client'
 import { useId, useRef } from 'react'
+import { useCloseWhenTurned } from '@/components/SidePanel'
 import { CloseButton, cn, TextButton } from '@/components/ui'
 import { houseRules, type RuleSettings } from '@/lib/house-rules'
 import { RuleDrawing } from './RuleDrawing'
@@ -8,6 +9,7 @@ import { RuleDrawing } from './RuleDrawing'
 export function HouseRules({ settings, label, className }: { settings: RuleSettings; label: string; className?: string }) {
   const box = useRef<HTMLDialogElement>(null)
   const title = useId()
+  useCloseWhenTurned(box)
   const { drawn, rest } = houseRules(settings)
   return (
     <>
