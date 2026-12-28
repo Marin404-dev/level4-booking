@@ -1,4 +1,5 @@
 import type { Settings } from './db/staff-types'
+import { qrProblem } from './gcash-qr'
 import { normalizeMobile } from './mobile'
 
 /** Settings as they are typed: numbers stay text until they are saved. */
@@ -9,6 +10,8 @@ export type SettingsForm = {
   courts: { id: number; name: string }[]
   address: string; mapUrl: string; contact: string
   gcashName: string; gcashNumber: string; holdMinutes: number
+  /** The text inside the QR code, or nothing. */
+  gcashQr: string; gcashQrOn: boolean
   methods: string[]
 }
 
@@ -18,6 +21,7 @@ const isWebAddress = (text: string) => /^https:\/\/[^\s/]/i.test(text) && URL.ca
 
 export const hasGcash = (f: Pick<SettingsForm, 'gcashName' | 'gcashNumber'>) => !!f.gcashName.trim() && !!f.gcashNumber.trim()
 export const GCASH_FIRST = 'Add the GCash name and number first.'
+export const QR_FIRST = 'Upload a QR code first.'
 
 /** The first thing that stops these settings from being saved, or null. */
 export function checkSettings(f: SettingsForm): string | null {
@@ -30,6 +34,8 @@ export function checkSettings(f: SettingsForm): string | null {
   if (f.courts.some((c) => !c.name.trim())) return 'Enter a name for each court.'
   if (f.mapUrl.trim() && !isWebAddress(f.mapUrl.trim())) return 'The map link must start with https://'
   if (f.gcashNumber.trim() && !normalizeMobile(f.gcashNumber)) return 'Enter a GCash number like 0917 555 0101.'
+  if (f.gcashQrOn && !f.gcashQr) return QR_FIRST
+  if (f.gcashQr && qrProblem(f.gcashQr)) return qrProblem(f.gcashQr)
   if (f.methods.length === 0) return 'Keep at least one payment method.'
   return null
 }
@@ -48,6 +54,8 @@ const toSettings = (f: SettingsForm) => ({
   contact_number: f.contact.trim(),
   gcash_name: f.gcashName.trim(),
   gcash_number: f.gcashNumber.trim(),
+  gcash_qr: f.gcashQr,
+  gcash_qr_on: f.gcashQrOn,
   hold_minutes: f.holdMinutes,
   payment_methods: f.methods,
 }) satisfies Partial<Settings>
@@ -58,6 +66,8 @@ export function changedSettings(before: SettingsForm, now: SettingsForm) {
   const settings: Partial<Settings> = Object.fromEntries(
     Object.entries(toSettings(now)).filter(([key, value]) => String(value) !== String(old[key as keyof typeof old])),
   )
+  // Said even when it didn't change: the database hides the QR code when this is missing.
+  if ('gcash_name' in settings || 'gcash_number' in settings) settings.gcash_qr_on = now.gcashQrOn
   const courts = now.courts
     .map((c) => ({ id: c.id, name: c.name.trim() }))
     .filter((c) => c.name !== before.courts.find((b) => b.id === c.id)?.name)

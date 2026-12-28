@@ -12,7 +12,8 @@ language sql stable security definer set search_path = public, extensions, pg_te
       'start_hour', b.start_hour, 'end_hour', b.end_hour, 'amount_due', b.amount_due,
       'hold_expires_at', b.hold_expires_at, 'gcash_reference', b.gcash_reference)
     || case when x.state = 'held'
-         then jsonb_build_object('gcash_name', s.gcash_name, 'gcash_number', s.gcash_number)
+         then jsonb_build_object('gcash_name', s.gcash_name, 'gcash_number', s.gcash_number,
+           'gcash_qr', case when s.gcash_qr_on then s.gcash_qr end)
          else '{}' end
   from bookings b
   join courts c on c.id = b.court_id

@@ -107,11 +107,18 @@ create function save_settings(p_settings jsonb, p_courts jsonb) returns void
 language plpgsql security definer set search_path = public, extensions, pg_temp as $$
 declare
   s settings;
+  old settings;
   court jsonb;
 begin
   perform require_staff();
   select * into s from settings for update;
+  old := s;
   s := jsonb_populate_record(s, coalesce(p_settings, '{}') - 'id');
+  -- From a page that was opened before the QR code was there. It may still pay the old account.
+  if (s.gcash_name, s.gcash_number) is distinct from (old.gcash_name, old.gcash_number)
+    and not coalesce(p_settings, '{}') ? 'gcash_qr_on' then
+    s.gcash_qr_on := false;
+  end if;
   if s.online_booking_on and (coalesce(btrim(s.gcash_name), '') = '' or coalesce(btrim(s.gcash_number), '') = '') then
     raise exception 'gcash_required';
   end if;
@@ -121,6 +128,7 @@ begin
     open_hour = s.open_hour, close_hour = s.close_hour, days_ahead = s.days_ahead,
     max_hours_per_day = s.max_hours_per_day, hold_minutes = s.hold_minutes,
     gcash_name = s.gcash_name, gcash_number = s.gcash_number,
+    gcash_qr = s.gcash_qr, gcash_qr_on = s.gcash_qr_on,
     payment_methods = s.payment_methods, online_booking_on = s.online_booking_on
     where id = 1;
   for court in select * from jsonb_array_elements(coalesce(p_courts, '[]')) loop

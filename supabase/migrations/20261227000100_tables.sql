@@ -31,10 +31,13 @@ create table settings (
   hold_minutes int not null default 120 check (hold_minutes between 1 and 1440),
   gcash_name text not null default '',
   gcash_number text not null default '',
+  gcash_qr text not null default '', -- The text inside their QR code. The app draws it.
+  gcash_qr_on boolean not null default false,
   payment_methods text[] not null default '{GCash,Cash,Bank transfer,Other}'
     check (cardinality(payment_methods) > 0),
   online_booking_on boolean not null default false,
   check (open_hour < close_hour),
+  check (not gcash_qr_on or btrim(gcash_qr) <> ''),
   constraint online_needs_gcash
     check (not online_booking_on or (btrim(gcash_name) <> '' and btrim(gcash_number) <> ''))
 );

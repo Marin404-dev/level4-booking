@@ -125,6 +125,24 @@ describe('settings', () => {
     expect(await why(saveSettings({ gcash_number: '', online_booking_on: true }))).toBe('gcash_required')
     expect(await why(saveSettings({ gcash_number: '', online_booking_on: false }))).toBe('ok')
   })
+  test('a QR code can only be shown when there is one', async () => {
+    expect(await why(saveSettings({ gcash_qr_on: true }))).toBe('invalid_settings')
+    expect(await why(saveSettings({ gcash_qr: ' ', gcash_qr_on: true }))).toBe('invalid_settings')
+    expect(await why(saveSettings({ gcash_qr: 'code', gcash_qr_on: true }))).toBe('ok')
+    expect(await why(saveSettings({ gcash_qr: '' }))).toBe('invalid_settings')
+    expect(await why(saveSettings({ gcash_qr_on: false }))).toBe('ok')
+    expect(await now()).toMatchObject({ gcash_qr: 'code', gcash_qr_on: false })
+  })
+  test.each([{ gcash_number: '09180000000' }, { gcash_name: 'New owner' }])('%j from a page that doesn’t know about the QR code hides it', async (change) => {
+    const on = { gcash_qr: 'code', gcash_qr_on: true }
+    await saveSettings(on)
+    await saveSettings({ day_rate: 450 })
+    expect(await now()).toMatchObject(on)
+    await saveSettings(change)
+    expect(await now()).toMatchObject({ ...change, gcash_qr: 'code', gcash_qr_on: false })
+    await saveSettings({ gcash_number: '09190000000', gcash_qr_on: true })
+    expect(await now()).toMatchObject(on)
+  })
   test('shorter hours are allowed while later bookings exist', async () =>
     expect(await why(saveSettings({ close_hour: 17 }))).toBe('ok'))
 })
