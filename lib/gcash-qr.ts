@@ -33,7 +33,7 @@ function fields(size: number, at: (from: number, to: number) => string): Map<str
 
 /** Whose code it is, or null if nobody could pay with it here. */
 export function readPaymentQr(text: string): { name: string; fixedAmount: boolean } | null {
-  if (!/^000201.*6304[0-9a-f]{4}$/is.test(text)) return null
+  if (!/^000201[^]*6304[0-9a-f]{4}$/i.test(text)) return null
   const bytes = new TextEncoder().encode(text)
   if (checksum(bytes.subarray(0, -4)) !== parseInt(text.slice(-4), 16)) return null
   // Lengths count letters. Some apps count bytes, which differs for ñ.

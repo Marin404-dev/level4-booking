@@ -6,6 +6,7 @@ import { checkSettings, GCASH_FIRST, hasGcash, type SettingsForm as Form } from 
 import { formatHour } from '@/lib/time'
 import { Refusal } from '../_schedule/Refusal'
 import { useAct } from '../_schedule/useAct'
+import { GcashQr } from './GcashQr'
 import { saveSettingsAction } from './actions'
 
 const METHODS = ['GCash', 'Cash', 'Bank transfer', 'Other']
@@ -35,6 +36,15 @@ export function SettingsForm({ saved }: { saved: Form }) {
   })
   const pick = (key: 'nightStart' | 'open' | 'close' | 'holdMinutes') => ({
     value: f[key], onChange: (value: number) => set({ [key]: value }),
+  })
+  /** The QR code went off because the account beside it changed. */
+  const [checkQr, setCheckQr] = useState(false)
+  const account = (key: 'gcashName' | 'gcashNumber') => ({
+    value: f[key],
+    onChange: (value: string) => {
+      if (f.gcashQrOn) setCheckQr(true)
+      set({ [key]: value, gcashQrOn: false })
+    },
   })
   const methods = [...new Set([...METHODS, ...saved.methods])]
 
@@ -96,8 +106,15 @@ export function SettingsForm({ saved }: { saved: Form }) {
           <Text label="Contact number" {...text('contact')} mode="tel" max={50} />
         </Block>
         <Block title="GCash" hint="Customers pay to this account. Unpaid slots open again after the hold.">
-          <Text label="GCash name" {...text('gcashName')} max={100} />
-          <Text label="GCash number" {...text('gcashNumber')} mode="tel" max={30} />
+          <Text label="GCash name" {...account('gcashName')} max={100} />
+          <Text label="GCash number" {...account('gcashNumber')} mode="tel" max={30} />
+          <GcashQr
+            text={f.gcashQr} on={f.gcashQrOn} check={checkQr}
+            onChange={(change) => {
+              setCheckQr(false)
+              set(change)
+            }}
+          />
           <Pick label="Hold unpaid slots for" {...pick('holdMinutes')} options={choices(1, 4, saved.holdMinutes, holdLabel, 60)} />
         </Block>
         <Block title="Payment methods" hint="What staff can choose when they record a payment.">
@@ -116,10 +133,11 @@ export function SettingsForm({ saved }: { saved: Form }) {
 }
 
 function Block({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  const id = useId()
   return (
-    <section className="flex flex-col gap-x-8 gap-y-2.5 lg:flex-row lg:items-start">
+    <section aria-labelledby={id} className="flex flex-col gap-x-8 gap-y-2.5 lg:flex-row lg:items-start">
       <div className="flex flex-col gap-[3px] pt-1 lg:w-[250px] lg:flex-none">
-        <h2 className="text-lg leading-6 font-semibold">{title}</h2>
+        <h2 id={id} className="text-lg leading-6 font-semibold">{title}</h2>
         {hint && <p className="text-[15px] leading-[21px] text-muted">{hint}</p>}
       </div>
       <div className="min-w-0 flex-1 divide-y divide-line rounded-[18px] bg-white px-[18px]">{children}</div>

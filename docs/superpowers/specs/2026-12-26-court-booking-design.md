@@ -89,7 +89,7 @@ The same link shows a different page for each state:
 
 | State | What the customer sees |
 | --- | --- |
-| Held, not paid | The deadline, amount, GCash number, a button to add the receipt, and Cancel booking. Once added, the reference number shows for checking |
+| Held, not paid | The deadline, amount, GCash number (and QR code, when staff show one), a button to add the receipt, and Cancel booking. Once added, the reference number shows for checking |
 | Receipt sent | Slot held, Payment sent, waiting for staff. No cancel button |
 | Confirmed, or marked No-show | Confirmed |
 | Hold ran out | The slot has opened again. “Already paid? Add your receipt and staff will rebook or refund you” |
@@ -142,7 +142,7 @@ Staff sign in with email and password at their own address, `/staff`, which the 
 | Bookings | Search by name or mobile. Filter by date, payments to check, unpaid or cancelled. Tapping a booking opens it on its day in the Schedule. |
 | Booking form | Set court, date, start, end, name, mobile, status and notes. The amount due fills in by itself. Add a payment below. Opens in the panel, so the day stays in view. |
 | Summary | Pick a month to see hours booked, expected, collected and unpaid amounts, by court, by payment method and by day. |
-| Settings | Change rates, the night rate start, opening hours, the daily hour limit, days shown to customers, court names, address, map link, contact number, payment methods, the GCash name and number, how long an unpaid slot is held, and whether online booking is on. |
+| Settings | Change rates, the night rate start, opening hours, the daily hour limit, days shown to customers, court names, address, map link, contact number, payment methods, the GCash name and number, the GCash QR code and whether customers see it, how long an unpaid slot is held, and whether online booking is on. |
 
 **Payments to check**
 
@@ -259,7 +259,7 @@ flowchart LR
 | courts | name, sort_order, is_active |
 | bookings | kind (booking or closure), court_id, play_date, start_hour, end_hour, customer_name, mobile, status, amount_due, is_special_price, source (staff, online or import), booking_code, request_id (unique), hold_expires_at, gcash_reference, receipt_path, reference_sent_at, reference_checked_at, notes, created_by, created_at, updated_at |
 | payments | booking_id, amount, method, reference_no, received_on, request_id (unique), created_by, created_at |
-| settings | venue_name, address, map_url, contact_number, day_rate, night_rate, night_start_hour, open_hour, close_hour, days_ahead, max_hours_per_day, hold_minutes, gcash_name, gcash_number, payment_methods, online_booking_on |
+| settings | venue_name, address, map_url, contact_number, day_rate, night_rate, night_start_hour, open_hour, close_hour, days_ahead, max_hours_per_day, hold_minutes, gcash_name, gcash_number, gcash_qr, gcash_qr_on, payment_methods, online_booking_on |
 | staff | user_id, name |
 
 Closed hours are rows in `bookings` with `kind = 'closure'`, no customer and an amount of 0, with the reason in `notes`. Reopening sets them to Cancelled. Being in the same table means the double-booking rule below also keeps bookings and closed hours apart, even when both are saved at once. The Bookings screen, the totals and the 3-hour limit leave them out.
