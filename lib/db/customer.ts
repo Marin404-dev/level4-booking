@@ -14,6 +14,8 @@ export type CustomerBooking = {
   state: CustomerState; court_name: string; play_date: string; start_hour: number; end_hour: number
   amount_due: number; hold_expires_at: string | null; gcash_reference: string | null
   gcash_name?: string; gcash_number?: string
+  /** The text of the QR code to pay, or null when staff don't show one. */
+  gcash_qr?: string | null
 }
 export type OnlineBooking = {
   requestId: string; court: number; day: string; start: number; end: number; name: string; mobile: string

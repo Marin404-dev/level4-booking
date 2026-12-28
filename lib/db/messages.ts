@@ -36,6 +36,7 @@ const STAFF: Record<BookingErrorCode, string> = {
   reference_used: 'This reference is already on another booking. Save again if that’s right.',
   invalid_settings: 'Some of these settings can’t be saved. Check them and try again.',
   gcash_required: 'Add the GCash name and number first.',
+  gcash_changed: 'Someone else changed the GCash details. Reload to see them.',
   bot_check: 'We couldn’t confirm you’re not a robot. Please try again.',
   signed_out: 'Please sign in again.',
   unknown: TRY_AGAIN,

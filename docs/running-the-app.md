@@ -40,6 +40,14 @@ Delete their user in [Users](https://supabase.com/dashboard/project/_/auth/users
 
 In the app, sign in and open Settings, then change the GCash name and number and save. Customers see the new number straight away. Send ₱1 to it from another phone first, to be sure that it's right.
 
+### Add or change the GCash QR code
+
+1. In GCash, save your QR code as a picture. Don't put an amount in it.
+2. In the app, open Settings. Beside QR code, under GCash, choose Upload, or Change. Check the name it shows, then save.
+3. Scan it on a computer from another phone, and send ₱1, to be sure that it pays you.
+
+"Show QR code to customers" hides it without removing it. Customers can always use the number. Changing the GCash name or number turns the QR code off, until you check it and turn it on again.
+
 ### A customer paid but their slot was gone
 
 It shows as **Paid late** under Bookings, To check. Find the payment in GCash first, then choose one:
@@ -161,6 +169,7 @@ Do this after staff have used the app for a while and the sheet is view-only.
 
    - [ ] Hold a slot and leave it unpaid. After 2 hours it opens again.
    - [ ] On a phone, hold a slot, switch to the GCash app, come back, and add a receipt. The page is still there.
+   - [ ] With a QR code in Settings: scan it from a computer screen, and on an iPhone and an Android phone, choose Save QR and upload the picture in GCash.
    - [ ] Add a receipt to a hold that ran out. Staff see it as Paid late.
    - [ ] Open the public page's source and search for a customer's name. There is none.
    - [ ] In Vercel, Settings, Cron Jobs lists one daily job, for receipts.

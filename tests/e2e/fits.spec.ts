@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test'
 import jsQR from 'jsqr'
 import { mockDays } from '../db/fixtures'
 import { book, day, server } from '../db/support'
+import { paymentQr } from '../payment-qr'
 import { expect, expectFits, expectNoSideways, isPhone, pixels, q, test } from './support'
 
 // What is left of the screen under the browser's own bars, from a small laptop and a normal phone up.
@@ -153,6 +154,17 @@ test.describe('Booking pages', () => {
     await page.locator('input[type=file]').setInputFiles('tests/fixtures/receipt.jpg')
     await expect(page.getByText('Receipt added')).toBeVisible({ timeout: 15_000 })
     await expect(page.getByLabel('Reference')).toHaveValue('4012334588712')
+    await fitsEverywhere(page)
+  })
+
+  test('Pay fits with a QR code to scan, on laptops', async ({ page }) => {
+    test.skip(isPhone(page), 'too much for one phone screen')
+    await q(`update settings set gcash_name = 'LEVEL FOUR', gcash_qr = $1, gcash_qr_on = true`, [paymentQr()])
+    const { code } = await book({ start: 17, end: 20 }) // A longer amount beside the switch.
+    await page.goto(`/b/${code}`)
+    await expect(page.getByRole('img', { name: 'GCash QR code of LEVEL FOUR' })).toBeVisible()
+    await fitsEverywhere(page)
+    await page.getByRole('button', { name: 'Number', exact: true }).click()
     await fitsEverywhere(page)
   })
 

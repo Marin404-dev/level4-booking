@@ -1,7 +1,7 @@
 import 'server-only'
 import { call, report } from './call'
 import { staffDb } from './clients'
-import type { BookingFilters, BookingRow, Court, MonthSummary, NewPayment, ReferenceUse, SaveBooking, Settings, Totals } from './staff-types'
+import type { BookingFilters, BookingRow, Court, MonthSummary, NewPayment, ReferenceUse, SaveBooking, Settings, SettingsInput, Totals } from './staff-types'
 
 const run = async <T>(fn: Parameters<typeof call>[1], args?: Record<string, unknown>) => call<T>(await staffDb(), fn, args)
 
@@ -88,5 +88,5 @@ export const settleLatePayment = (bookingId: number, outcome: 'restore' | 'refun
     p_request_id: p.requestId, p_booking_id: bookingId, p_outcome: outcome, p_amount: p.amount, p_method: p.method,
     p_received_on: p.receivedOn,
   })
-export const saveSettings = (settings: Partial<Settings>, courts: { id: number; name: string }[]) =>
+export const saveSettings = (settings: SettingsInput, courts: { id: number; name: string }[]) =>
   run<void>('save_settings', { p_settings: settings, p_courts: courts })

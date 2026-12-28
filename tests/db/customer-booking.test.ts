@@ -98,3 +98,16 @@ test('a reference and staff releasing the hold at the same moment never lose the
     await q('delete from bookings')
   }
 })
+
+test('the QR code to pay comes with a held booking only, and only while staff show it', async () => {
+  const { code } = await book()
+  expect(await see(code)).toMatchObject({ state: 'held', gcash_qr: null })
+  await q(`update settings set gcash_qr = 'the code', gcash_qr_on = true`)
+  expect(await see(code)).toMatchObject({ gcash_qr: 'the code' })
+  await q('update settings set gcash_qr_on = false')
+  expect(await see(code)).toMatchObject({ gcash_qr: null })
+  await q('update settings set gcash_qr_on = true')
+  await server('select submit_reference($1, $2, $3)', [code, '4012334588712', `${code}/x.jpg`])
+  expect(await see(code)).not.toHaveProperty('gcash_qr')
+  expect(JSON.stringify(await server('select public_info() i'))).not.toMatch(/gcash_qr|the code/)
+})

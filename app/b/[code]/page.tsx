@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import Image from 'next/image'
@@ -60,6 +61,9 @@ export default async function PrivateBookingPage({ params }: PageProps<'/b/[code
   const paying = state === 'held' && !!booking.hold_expires_at
   const host = sent.get('x-forwarded-host') ?? sent.get('host')
   const qr = view.step ? await qrSvg(`${sent.get('x-forwarded-proto') ?? 'http'}://${host}/b/${code}`) : ''
+  // The end changes with the code, so a page that is open never keeps showing the old account's.
+  const toPay = booking.gcash_qr
+    ? `/b/${code}/gcash-qr?v=${createHash('sha256').update(booking.gcash_qr).digest('hex').slice(0, 12)}` : null
   // Added before, then the page was loaded again, or the answer got lost. If it can't be told, they add it again.
   const adding = paying || state === 'expired'
   const added = adding && (await latestReceipt(code).catch(() => null)) !== null
@@ -100,7 +104,7 @@ export default async function PrivateBookingPage({ params }: PageProps<'/b/[code
         </div>
         <div className="flex flex-col gap-[18px] empty:hidden lg:w-[clamp(312px,31vw,392px)] lg:flex-none lg:gap-[22px] lg:rounded-[26px] lg:bg-white lg:p-6 lg:[--group:var(--color-page)] short:gap-3 short:px-5 short:pt-3.5 short:pb-4">
           {paying && <BeforePaying settings={info} />}
-          {paying && <PayTo booking={booking} />}
+          {paying && <PayTo booking={booking} picture={toPay} />}
           {state === 'expired' && <p className="px-1 lg:px-0">Already paid? Add your receipt and staff will rebook or refund you.</p>}
           {/* The same one before and after the hold runs out, so nothing typed is lost in between. */}
           {adding && <AddReceipt key="receipt" code={code} added={added} title={paying ? '2. Add your receipt' : 'Add your receipt'} />}

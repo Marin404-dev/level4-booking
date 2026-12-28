@@ -19,7 +19,7 @@ export default async function SettingsPage() {
           nightStart: s.night_start_hour, open: s.open_hour, close: s.close_hour, daysAhead: String(s.days_ahead),
           courts: courts.map(({ id, name }) => ({ id, name })),
           address: s.address, mapUrl: s.map_url, contact: s.contact_number,
-          gcashName: s.gcash_name, gcashNumber: s.gcash_number, holdMinutes: s.hold_minutes,
+          gcashName: s.gcash_name, gcashNumber: s.gcash_number, gcashQr: s.gcash_qr, gcashQrOn: s.gcash_qr_on, holdMinutes: s.hold_minutes,
           methods: s.payment_methods,
         }}
       />

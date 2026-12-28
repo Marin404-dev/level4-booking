@@ -85,14 +85,14 @@ isOneToOne: false
                   ]
                 },"settings": {
                   Row: {
-                    "address": string,"close_hour": number,"contact_number": string,"day_rate": number,"days_ahead": number,"gcash_name": string,"gcash_number": string,"hold_minutes": number,"id": number,"map_url": string,"max_hours_per_day": number,"night_rate": number,"night_start_hour": number,"online_booking_on": boolean,"open_hour": number,"payment_methods": (string)[],"venue_name": string
+                    "address": string,"close_hour": number,"contact_number": string,"day_rate": number,"days_ahead": number,"gcash_name": string,"gcash_number": string,"gcash_qr": string,"gcash_qr_on": boolean,"hold_minutes": number,"id": number,"map_url": string,"max_hours_per_day": number,"night_rate": number,"night_start_hour": number,"online_booking_on": boolean,"open_hour": number,"payment_methods": (string)[],"venue_name": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string,"close_hour"?: number,"contact_number"?: string,"day_rate"?: number,"days_ahead"?: number,"gcash_name"?: string,"gcash_number"?: string,"hold_minutes"?: number,"id"?: number,"map_url"?: string,"max_hours_per_day"?: number,"night_rate"?: number,"night_start_hour"?: number,"online_booking_on"?: boolean,"open_hour"?: number,"payment_methods"?: (string)[],"venue_name"?: string
+                    "address"?: string,"close_hour"?: number,"contact_number"?: string,"day_rate"?: number,"days_ahead"?: number,"gcash_name"?: string,"gcash_number"?: string,"gcash_qr"?: string,"gcash_qr_on"?: boolean,"hold_minutes"?: number,"id"?: number,"map_url"?: string,"max_hours_per_day"?: number,"night_rate"?: number,"night_start_hour"?: number,"online_booking_on"?: boolean,"open_hour"?: number,"payment_methods"?: (string)[],"venue_name"?: string
                   }
                   Update: {
-                    "address"?: string,"close_hour"?: number,"contact_number"?: string,"day_rate"?: number,"days_ahead"?: number,"gcash_name"?: string,"gcash_number"?: string,"hold_minutes"?: number,"id"?: number,"map_url"?: string,"max_hours_per_day"?: number,"night_rate"?: number,"night_start_hour"?: number,"online_booking_on"?: boolean,"open_hour"?: number,"payment_methods"?: (string)[],"venue_name"?: string
+                    "address"?: string,"close_hour"?: number,"contact_number"?: string,"day_rate"?: number,"days_ahead"?: number,"gcash_name"?: string,"gcash_number"?: string,"gcash_qr"?: string,"gcash_qr_on"?: boolean,"hold_minutes"?: number,"id"?: number,"map_url"?: string,"max_hours_per_day"?: number,"night_rate"?: number,"night_start_hour"?: number,"online_booking_on"?: boolean,"open_hour"?: number,"payment_methods"?: (string)[],"venue_name"?: string
                   }
                   Relationships: [
                     
