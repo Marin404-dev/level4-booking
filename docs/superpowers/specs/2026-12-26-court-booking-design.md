@@ -59,6 +59,7 @@ No login. The link opens straight on today, with no landing page before it.
 
 - **Day:** today and the next 14 days, one tap each. Days with nothing open for the chosen length are dimmed.
 - **How long:** 1, 2 or 3 hours, up to the daily limit.
+- **The day at a glance:** above the start times, one row per court and one block per hour: dark is taken, white is open, and the picked hours are lime. It is only to look at. Design: `2026-12-28-day-overview-design.md`.
 - **Start time:** one tile per hour, each with the total price for the chosen length. A time can be tapped only if one court is free for all of it.
 - **Times that don’t fit:** they read Taken, or “1 hour only” when the time is free but too short. No name, status or reason is shown. Pending bookings and closed hours also read Taken. Past hours are left out.
 - **Full day:** the page says so and offers the next day that fits.
@@ -408,7 +409,7 @@ Staff go first. The app can’t see bookings still being written in the sheet, s
 
 **Proposed here, easy to change**
 
-- The app picks the court. Customers no longer see a grid of which court is taken when. Staff still do.
+- The app picks the court. Customers see which court is taken when, but don’t book from that picture. Staff have the full grid.
 - A QR code on the desktop payment step.
 - Receipts are deleted 30 days after the day of play.
 - Bookings open on their day in the Schedule, not on a page of their own.

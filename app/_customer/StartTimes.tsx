@@ -29,7 +29,7 @@ export function StartTimes({ times, hours, rates, picked, onPick }: {
             onClick={() => onPick?.(time)}
             aria-label={[formatHour(hour), open && hoursText(hours), text].filter(Boolean).join(', ')}
             className={cn(
-              'press flex h-14 min-w-0 flex-col items-center justify-center gap-px rounded-2xl lg:h-21 lg:gap-0.5 lg:rounded-[18px] short:h-[70px]',
+              'press flex h-12 min-w-0 flex-col items-center justify-center gap-px rounded-2xl lg:h-21 lg:gap-0.5 lg:rounded-[18px] short:h-[66px]',
               !open ? 'text-muted' : hour === picked ? 'bg-ball font-semibold' : 'bg-white font-semibold',
             )}
           >
